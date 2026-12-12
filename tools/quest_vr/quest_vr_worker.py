@@ -26,6 +26,7 @@ import struct
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -105,6 +106,7 @@ from roborookie.agent_env import (
     RoboRookieAgentEnv,
     rpy_deg_to_quat_wxyz,
 )
+from tools.quest_vr.teleop_control import gripper_command, pose_candidates, tick_budget
 from roborookie.core import PHYSICS_DT, REST_Q, TABLE_Z
 from roborookie.x5_ik import make_x5_planner, solve_tip
 
@@ -333,11 +335,13 @@ class VRFlightRecorder:
         for side, arm, ik in (("left", self.env.env.left_arm, self.env.env.ik_l), ("right", self.env.env.right_arm, self.env.env.ik_r)):
             q78 = arm.data.joint_pos[0, ik.grip_ids].detach().cpu().numpy() * 1e3
             eff78 = arm.data.applied_torque[0, ik.grip_ids].detach().cpu().numpy()
-            tip_p, _, _ = ik.tip_pose_w()
+            tip_p, tip_q, _ = ik.tip_pose_w()
             st = self.arm_state[side]
             arms_info[side] = {
                 "clutched": bool(st["clutched"]),
                 "ik_ok": bool(st["ik_ok"]),
+                "tracking": st["tracking"],
+                "tip_quat_wxyz": tip_q.tolist(),
                 "cmd_grip_mm": round(float(st["cmd_grip"]) * 1e3, 2),
                 "q7_mm": round(float(q78[0]), 2),
                 "q8_mm": round(float(q78[1]), 2),
@@ -452,8 +456,9 @@ class StereoFrameHub:
 class QuestStereoTeleopEngine:
     """Continuous 6-DoF First-Person Free-Roam + Dual-Arm VR Teleop Engine."""
 
-    MAX_STEP_POS_M = 0.022
-    MAX_STEP_DQ_RAD = 0.055
+    XR_TIMEOUT_S = 0.25
+    MAX_TARGET_LEAD_RAD = 0.16
+    HOLD_TARGET_LEAD_RAD = 0.055
     WALK_SPEED_MPS = 0.90
     TURN_SPEED_RPS = 1.75
     ELEV_SPEED_MPS = 0.50
@@ -505,6 +510,7 @@ class QuestStereoTeleopEngine:
         self._pipe_prev_quat = [0.0, 0.0, 0.0, 1.0]
         self._pipe_prev_xw = self._world_to_xr_12()
 
+        self.jpeg_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="preview")
         self.scale = 1.0
         self.show_verifier_hud = True
         self.done_banner: dict[str, Any] | None = None
@@ -573,11 +579,13 @@ class QuestStereoTeleopEngine:
                 "cmd_q": j.clone(),
                 "cmd_grip": float(np.clip(float(ik.last_cmd_8[6]), 0.0, 0.044)),
                 "clutched": False,
+                "trigger_engaged": False,
                 "xr_p0": None,
                 "xr_R0": None,
                 "arm_p0": None,
                 "arm_R0": None,
                 "ik_ok": True,
+                "tracking": {},
                 "override_ticks": 0,
                 "override_q0": None,
                 "override_q1": None,
@@ -603,6 +611,8 @@ class QuestStereoTeleopEngine:
     def _start_joint_ramp(self, side: str, q_target: torch.Tensor, duration_s: float = 0.55) -> None:
         ik = self._ik_for(side)
         st = self.arm_state[side]
+        st["tracking"] = {}
+        st["trigger_engaged"] = False
         st["override_q0"] = ik.arm.data.joint_pos[0, ik.arm_ids].clone()
         st["override_q1"] = q_target.clone()
         st["override_ticks"] = max(6, int(round(duration_s / PHYSICS_DT)))
@@ -823,12 +833,27 @@ class QuestStereoTeleopEngine:
         self.last_rendered_xr_quat = q_xr
         return True or moved
 
-    def _process_xr_inputs(self) -> bool:
+    def _release(self, side: str) -> None:
+        """Hold the measured arm pose and preserve the last gripper command."""
+        st = self.arm_state[side]
+        if st["clutched"]:
+            ik = self._ik_for(side)
+            st["cmd_q"] = ik.arm.data.joint_pos[0, ik.arm_ids].clone()
+            p, q, _ = ik.tip_pose_w()
+            st["cmd_xyz"] = p.cpu().numpy().astype(np.float64)
+            st["cmd_R"] = _quat_wxyz_to_rotmat(q.cpu().numpy())
+            st["clutched"] = False
+            st["ik_ok"] = True
+        st["tracking"] = {}
+        st["trigger_engaged"] = False
+
+    def _process_xr_inputs(self, dt: float) -> bool:
         with self.xr_lock:
             pkt = dict(self.latest_xr) if self.latest_xr else {}
-        if not pkt or (time.time() - pkt.get("_rx_ts", 0.0) > 0.8):
-            for s in ("left", "right"):
-                self.arm_state[s]["clutched"] = False
+        age = time.time() - pkt.get("_rx_ts", 0.0)
+        if not pkt or age > self.XR_TIMEOUT_S:
+            for side in ("left", "right"):
+                self._release(side)
             return False
 
         # 1. Update 6-DoF first-person head cameras first so hand frames align to current heading
@@ -842,22 +867,20 @@ class QuestStereoTeleopEngine:
             c = pkt.get(side)
             st = self.arm_state[side]
             if not isinstance(c, dict):
-                st["clutched"] = False
+                self._release(side)
                 continue
 
-            trig = c.get("trigger")
-            if trig is not None:
-                trig_v = float(np.clip(float(trig), 0.0, 1.0))
-                new_grip = 0.044 * (1.0 - trig_v)
-                if abs(new_grip - st["cmd_grip"]) > 0.001:
-                    any_active = True
-                st["cmd_grip"] = new_grip
-
-            grip_pressed = bool(c.get("grip", False))
             pos = c.get("pos")
             quat = c.get("quat")
-
-            if grip_pressed and isinstance(pos, list) and len(pos) == 3 and isinstance(quat, list) and len(quat) == 4:
+            held = (
+                bool(c.get("grip"))
+                and isinstance(pos, list) and len(pos) == 3
+                and isinstance(quat, list) and len(quat) == 4
+            )
+            st["cmd_grip"], st["trigger_engaged"] = gripper_command(
+                held, c.get("trigger"), st["cmd_grip"], st["trigger_engaged"]
+            )
+            if held:
                 any_active = True
                 st["override_ticks"] = 0
                 xr_p = np.array([float(v) for v in pos], dtype=np.float64)
@@ -868,6 +891,9 @@ class QuestStereoTeleopEngine:
                     p_a, q_a, _ = ik.tip_pose_w()
                     st["arm_p0"] = p_a.detach().cpu().numpy().astype(np.float64)
                     st["arm_R0"] = _quat_wxyz_to_rotmat(q_a.detach().cpu().numpy())
+                    st["cmd_xyz"] = st["arm_p0"].copy()
+                    st["cmd_R"] = st["arm_R0"].copy()
+                    st["cmd_q"] = ik.arm.data.joint_pos[0, ik.arm_ids].clone()
                     st["xr_p0"] = xr_p.copy()
                     st["xr_R0"] = xr_R.copy()
                     st["clutched"] = True
@@ -877,47 +903,34 @@ class QuestStereoTeleopEngine:
                 dp_w = self.scale * (R_map @ dp_xr)
                 target_xyz = st["arm_p0"] + dp_w
 
-                delta = target_xyz - st["cmd_xyz"]
-                dnorm = float(np.linalg.norm(delta))
-                if dnorm > self.MAX_STEP_POS_M:
-                    target_xyz = st["cmd_xyz"] + delta * (self.MAX_STEP_POS_M / dnorm)
-
                 clamped_xyz, _ = self.env._clamp_xyz(*target_xyz.tolist())
-                target_xyz = np.array(clamped_xyz, dtype=np.float64)
-
-                dR_xr = xr_R @ st["xr_R0"].T
-                dR_w = R_map @ dR_xr @ R_map_T
-                target_R = dR_w @ st["arm_R0"]
-                target_q = _rotmat_to_quat_wxyz(target_R)
+                target_xyz = np.asarray(clamped_xyz, dtype=np.float64)
+                target_R = R_map @ (xr_R @ st["xr_R0"].T) @ R_map_T @ st["arm_R0"]
 
                 ik = self._ik_for(side)
-                p1_t = torch.tensor(target_xyz.tolist(), device="cuda:0", dtype=torch.float32)
-                q1_t = torch.tensor(target_q.tolist(), device="cuda:0", dtype=torch.float32)
-                j_sol = solve_tip(self.env._ee_planner, ik, p1_t, q1_t)
-                if j_sol is not None:
-                    st["cmd_q"] = j_sol
-                    st["cmd_xyz"] = target_xyz
-                    st["cmd_R"] = target_R
-                    st["ik_ok"] = True
+                for result, p, R in pose_candidates(
+                    st["cmd_xyz"], st["cmd_R"], target_xyz, target_R, dt
+                ):
+                    p_t = torch.tensor(p, device="cuda:0", dtype=torch.float32)
+                    q_t = torch.tensor(_rotmat_to_quat_wxyz(R), device="cuda:0", dtype=torch.float32)
+                    solution = solve_tip(self.env._ee_planner, ik, p_t, q_t)
+                    if solution is not None:
+                        st.update(cmd_q=solution, cmd_xyz=p, cmd_R=R)
+                        break
                 else:
-                    q_keep = _rotmat_to_quat_wxyz(st["cmd_R"])
-                    q_keep_t = torch.tensor(q_keep.tolist(), device="cuda:0", dtype=torch.float32)
-                    j_sol2 = solve_tip(self.env._ee_planner, ik, p1_t, q_keep_t)
-                    if j_sol2 is not None:
-                        st["cmd_q"] = j_sol2
-                        st["cmd_xyz"] = target_xyz
-                        st["ik_ok"] = True
-                    else:
-                        st["ik_ok"] = False
+                    result = "blocked"
+                st["ik_ok"] = result != "blocked"
+                st["tracking"] = {
+                    "ik": result,
+                    "packet_age_ms": round(age * 1000, 1),
+                    "xr_xyzw": quat, "xr_xyz": pos,
+                    "goal_xyz": target_xyz.tolist(),
+                    "goal_wxyz": _rotmat_to_quat_wxyz(target_R).tolist(),
+                    "cmd_xyz": st["cmd_xyz"].tolist(),
+                    "cmd_wxyz": _rotmat_to_quat_wxyz(st["cmd_R"]).tolist(),
+                }
             else:
-                if st["clutched"]:
-                    ik = self._ik_for(side)
-                    st["cmd_q"] = ik.arm.data.joint_pos[0, ik.arm_ids].clone()
-                    p_a, q_a, _ = ik.tip_pose_w()
-                    st["cmd_xyz"] = p_a.detach().cpu().numpy().astype(np.float64)
-                    st["cmd_R"] = _quat_wxyz_to_rotmat(q_a.detach().cpu().numpy())
-                    st["clutched"] = False
-                    st["ik_ok"] = True
+                self._release(side)
         return any_active
 
     def _step_physics_chunk(self, n_ticks: int = 2) -> None:
@@ -938,7 +951,10 @@ class QuestStereoTeleopEngine:
                         st["cmd_R"] = _quat_wxyz_to_rotmat(q_a.detach().cpu().numpy())
                 else:
                     q_cur = ik.arm.data.joint_pos[0, ik.arm_ids]
-                    dq = torch.clamp(st["cmd_q"] - q_cur, -self.MAX_STEP_DQ_RAD, self.MAX_STEP_DQ_RAD)
+                    # Scale together so large joint errors retain their ratios.
+                    dq = st["cmd_q"] - q_cur
+                    lead = self.MAX_TARGET_LEAD_RAD if st["clutched"] else self.HOLD_TARGET_LEAD_RAD
+                    dq = dq * (lead / dq.abs().amax().clamp_min(lead))
                     q_cmd = torch.clamp(q_cur + dq, ik.low, ik.high)
                     ik.hold_joint_target(q_cmd, st["cmd_grip"])
             self.env._step_physics(1)
@@ -958,8 +974,11 @@ class QuestStereoTeleopEngine:
         # Sleek monitor bezel + crisp header tag
         cv2.rectangle(out, (0, 0), (WRIST_W - 1, WRIST_H - 1), (18, 24, 34), 6)
         cv2.rectangle(out, (3, 3), (WRIST_W - 4, WRIST_H - 4), col, 2)
-        lbl = "LEFT WRIST" if side == "left" else "RIGHT WRIST"
-        cv2.rectangle(out, (6, 6), (118, 28), (14, 18, 26), -1)
+        quality = st["tracking"].get("ik", "")
+        if quality in ("half", "position"):
+            col = (40, 180, 250)
+        lbl = f"{side.upper()} WRIST  {quality.upper()}"
+        cv2.rectangle(out, (6, 6), (235, 28), (14, 18, 26), -1)
         cv2.putText(out, lbl, (12, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.48, col, 1, cv2.LINE_AA)
         return out
 
@@ -1036,9 +1055,13 @@ class QuestStereoTeleopEngine:
         mono_preview[EYE_H + 5:EYE_H + 5 + ph, 55:55 + pw] = cv2.resize(lw_panel, (pw, ph), interpolation=cv2.INTER_AREA)
         mono_preview[EYE_H + 5:EYE_H + 5 + ph, EYE_W - 55 - pw:EYE_W - 55] = cv2.resize(rw_panel, (pw, ph), interpolation=cv2.INTER_AREA)
 
-        _, atlas_buf = cv2.imencode(".jpg", atlas, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
-        _, sbs_buf = cv2.imencode(".jpg", sbs, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
-        _, mono_buf = cv2.imencode(".jpg", mono_preview, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
+        # Encode desktop previews alongside the Quest atlas. Never queue another frame.
+        params = [int(cv2.IMWRITE_JPEG_QUALITY), 82]
+        sbs_job = self.jpeg_pool.submit(cv2.imencode, ".jpg", sbs, params)
+        mono_job = self.jpeg_pool.submit(cv2.imencode, ".jpg", mono_preview, params)
+        _, atlas_buf = cv2.imencode(".jpg", atlas, params)
+        _, sbs_buf = sbs_job.result()
+        _, mono_buf = mono_job.result()
 
         cur_flags = (1 if (self.view_mode == "fpv" and self.head_calibrated) else 0) | (2 if self.show_fpv_overlay else 0)
         cur_quat = list(self.last_rendered_xr_quat)
@@ -1079,6 +1102,7 @@ class QuestStereoTeleopEngine:
             "status_msg": self._status_msg,
             "clutched": {s: self.arm_state[s]["clutched"] for s in ("left", "right")},
             "ik_ok": {s: self.arm_state[s]["ik_ok"] for s in ("left", "right")},
+            "tracking": {s: self.arm_state[s]["tracking"] for s in ("left", "right")},
             "proprio": self.env._proprio(),
             "verifier": self._cached_ver,
             "done_banner": self.done_banner if (self.done_banner and time.time() < self.done_banner_until) else None,
@@ -1088,6 +1112,8 @@ class QuestStereoTeleopEngine:
         self.recorder.maybe_capture(mono_bytes, active=self._last_active, force=force_ver)
 
     def run_forever(self) -> None:
+        previous = time.monotonic()
+        remainder = 0.0
         while True:
             t0 = time.time()
             while True:
@@ -1104,9 +1130,15 @@ class QuestStereoTeleopEngine:
                     box["result"] = res
                     ev.set()
 
-            active = self._process_xr_inputs() or any(self.arm_state[s]["override_ticks"] > 0 for s in ("left", "right"))
+            now = time.monotonic()
+            n_ticks, remainder = tick_budget(now - previous, remainder, PHYSICS_DT)
+            previous = now
+            active = self._process_xr_inputs(n_ticks * PHYSICS_DT) or any(
+                st["override_ticks"] > 0 for st in self.arm_state.values()
+            )
             self._last_active = active
-            n_ticks = 2
+            if not any(st["clutched"] or st["override_ticks"] for st in self.arm_state.values()):
+                n_ticks, remainder = 2, 0.0
             self._step_physics_chunk(n_ticks=n_ticks)
             self._render_and_publish(steps=n_ticks)
 
