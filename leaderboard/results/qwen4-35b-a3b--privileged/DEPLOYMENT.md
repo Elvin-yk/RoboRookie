@@ -6,7 +6,7 @@ Reproducibility configuration for the official 60-episode **Qwen4-35B-A3B** eval
 
 | Setting | Value |
 |---|---|
-| **Model / Slug** | `Qwen4-35B-A3B` (`qwen4-35b-a3b`, Open-Weight MoE 35B total / 3B active) |
+| **Model / Slug** | `Qwen4-35B-A3B` (`qwen4-35b-a3b`, MoE 35B total / 3B active) |
 | **Serving Backends** | `11/60` episodes on self-hosted BF16 `llama.cpp b13091` (`-fa on`, `--spec-type draft-mtp`, `-c 1048576 -np 1`); `49/60` episodes on Alibaba Cloud DashScope (`qwen4-35b-a3b`, OpenAI-compatible Chat Completions) |
 | **Track & Matrix** | `privileged` — 60 episodes (`5 tasks × 4 official seeds × 3 repeats`, exact `K` + `get_privileged_state()`, `--pilot` 300 s sim-time cap, no agent turn/wall cap) |
 | **Harness & Revision** | `roborookie-nanobot` (`nanobot-ai`, Harbor `0.28.0`, container-isolated `roborookie-agent:py312`, `action_mode=ee_pose`), RoboRookie `main@0f048a2` (exported `main@8a95735`) |

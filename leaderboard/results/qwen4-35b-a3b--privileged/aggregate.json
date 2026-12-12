@@ -2,7 +2,6 @@
   "slug": "qwen4-35b-a3b",
   "model": "Qwen4-35B-A3B",
   "organization": "Alibaba Qwen",
-  "family": "Open-Weight",
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "privileged",

@@ -201,7 +201,7 @@ class ExportHarborResultsTests(unittest.TestCase):
             agg = json.loads((out_dir / "aggregate.json").read_text(encoding="utf-8"))
             self.assertEqual(agg["track"], "standard")
             self.assertNotIn("protocol", agg)
-            self.assertEqual(agg["family"], "Open-Weight")
+            self.assertNotIn("family", agg)
             self.assertAlmostEqual(agg["metrics"]["avg_t_wall_s"], 15.0, places=2)
             self.assertAlmostEqual(agg["metrics"]["avg_cost_usd"], 0.04, places=2)
             self.assertEqual(first["harness"], agg["harness"])

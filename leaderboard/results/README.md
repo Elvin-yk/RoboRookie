@@ -24,7 +24,6 @@ Follow https://github.com/Elvin-yk/RoboRookie/blob/main/leaderboard/results/READ
      --model_slug <MODEL_SLUG> \
      --track <standard|depth_3d|privileged> \
      --organization "<ORG>" \
-     --family <Proprietary|Open-Weight> \
      --hf_repo <MY_HF_USERNAME>/roborookie-eval-media \
      --hf_upload \
      --init_matrix
@@ -157,7 +156,6 @@ ExampleModel,standard,roborookie-nanobot,ee_pose,cabinet_gold,0,1,SUCCESS,True,F
      --model_slug <model_slug> \
      --track standard \
      --organization "<Org>" \
-     --family Proprietary \
      --hf_repo <your_hf_username>/roborookie-eval-media \
      --hf_upload \
      --init_matrix

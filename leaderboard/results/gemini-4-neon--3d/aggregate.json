@@ -2,7 +2,6 @@
   "slug": "gemini-4-neon",
   "model": "Gemini 4 Neon",
   "organization": "Google DeepMind",
-  "family": "Proprietary",
   "harness": "agy-cli",
   "action_mode": "ee_pose",
   "track": "depth_3d",

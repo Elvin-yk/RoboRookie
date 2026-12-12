@@ -6,7 +6,7 @@ Reproducibility configuration for the official 60-episode **GPT-6.2 Astra** eval
 
 | Setting | Value |
 |---|---|
-| **Model / Slug** | `GPT-6.2 Astra` (`gpt-6-2-astra`, Proprietary, OpenAI) |
+| **Model / Slug** | `GPT-6.2 Astra` (`gpt-6-2-astra`, OpenAI) |
 | **Served Model ID** | `gpt-6.2-astra` (OpenAI-compatible Chat Completions) |
 | **Track & Matrix** | `privileged` — 60 episodes (`5 tasks × 4 official seeds × 3 repeats`, exact `K` + `get_privileged_state()`, `--pilot` hidden guardrails: `300 s` sim time, `1,000` API turns, `30` consecutive non-physical turns) |
 | **Harness & Revision** | `roborookie-nanobot` (`nanobot-ai 0.5.0`, Harbor `0.28.0`, container-isolated `roborookie-agent:py312`, `action_mode=ee_pose`), RoboRookie `main@96d6200` (default `--pilot` guardrails) |

@@ -6,7 +6,7 @@ Reproducibility configuration for the official 60-episode **GPT-6.2 Astra** eval
 
 | Setting | Value |
 |---|---|
-| **Model / Slug** | `GPT-6.2 Astra` (`gpt-6-2-astra`, Proprietary, OpenAI) |
+| **Model / Slug** | `GPT-6.2 Astra` (`gpt-6-2-astra`, OpenAI) |
 | **Served Model ID** | `gpt-6.2-astra` (OpenAI-compatible Chat Completions) |
 | **Track & Matrix** | `standard` — 60 episodes (`5 tasks × 4 official seeds × 3 repeats`, `--pilot` 300 s sim-time cap; final episode `cat_litter_seed3_r3` finalized at `1,014` API turns under default `--pilot` `--max_calls 1000` guardrail as `budget_calls_exhausted` / `FAIL`) |
 | **Harness & Revision** | `roborookie-nanobot` (`nanobot-ai 0.5.0`, Harbor-compatible ATIF v1.6 layout, `action_mode=ee_pose`), RoboRookie `main` (`Dec 9` snapshot + `--max_calls 1000` cap on episode 60) |

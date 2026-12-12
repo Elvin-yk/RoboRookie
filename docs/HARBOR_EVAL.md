@@ -73,7 +73,6 @@ python scripts/export_harbor_results.py \
   --model_slug <model_slug> \
   --track standard \
   --organization "<Org>" \
-  --family <Proprietary|Open-Weight> \
   --hf_repo <your_hf_username>/roborookie-eval-media \
   --hf_upload \
   --init_matrix

@@ -2,7 +2,6 @@
   "slug": "deepseek-v4-1-flash",
   "model": "DeepSeek-V4.1-Flash",
   "organization": "DeepSeek",
-  "family": "Open-Weight",
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "standard",

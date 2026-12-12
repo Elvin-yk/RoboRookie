@@ -6,7 +6,7 @@ Reproducibility configuration for the official 60-episode **Qwen4-Max** evaluati
 
 | Setting | Value |
 |---|---|
-| **Model / Slug** | `Qwen4-Max` (`qwen4-max`, Proprietary) |
+| **Model / Slug** | `Qwen4-Max` (`qwen4-max`) |
 | **Served Model ID** | `qwen4-max` (Alibaba Cloud DashScope, OpenAI-compatible Chat Completions) |
 | **Track & Matrix** | `standard` — 60 episodes (`5 tasks × 4 official seeds × 3 repeats`, `--pilot` 300 s sim-time cap, no agent turn/wall cap) |
 | **Harness & Revision** | `roborookie-nanobot` (`nanobot-ai`, Harbor `0.28.0`, container-isolated `roborookie-agent:py312`, `action_mode=ee_pose`), RoboRookie `main@58e7586` |

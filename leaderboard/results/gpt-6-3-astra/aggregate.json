@@ -2,7 +2,6 @@
   "slug": "gpt-6-3-astra",
   "model": "GPT-6.3 Astra",
   "organization": "OpenAI",
-  "family": "Proprietary",
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "standard",
