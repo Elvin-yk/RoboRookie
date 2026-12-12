@@ -1,10 +1,13 @@
-"""Run with the simulation interpreter from tools/quest_vr."""
+"""Run from the repository root with NumPy and SciPy installed."""
 import unittest
 
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from teleop_control import gripper_command, pose_candidates, tick_budget
+try:
+    from tools.quest_vr.teleop_control import gripper_command, pose_candidates, tick_budget
+except ImportError:
+    from teleop_control import gripper_command, pose_candidates, tick_budget
 
 
 class TeleopTest(unittest.TestCase):
@@ -20,7 +23,7 @@ class TeleopTest(unittest.TestCase):
             self.assertEqual(gripper_command(True, 0, value, live), (0.044, True))
 
     def test_missing_trigger_holds_target(self):
-        for trigger in (None, float("nan")):
+        for trigger in (None, float("nan"), True, False):
             self.assertEqual(gripper_command(True, trigger, 0.01, False), (0.01, False))
         self.assertEqual(gripper_command(False, 1, 0.044, True), (0.044, False))
 
@@ -34,7 +37,7 @@ class TeleopTest(unittest.TestCase):
 
     def test_short_arc(self):
         p = np.zeros(3)
-        r0, r1 = Rotation.from_euler("z", [179, -179], degrees=True).as_matrix()
+        r0, r1 = (Rotation.from_euler("z", deg, degrees=True).as_matrix() for deg in (179, -179))
         poses = list(pose_candidates(p, r0, p, r1, 1 / 60))
         self.assertEqual(len(poses), 2)
         np.testing.assert_allclose(poses[0][2], r1, atol=1e-8)

@@ -299,7 +299,7 @@ HTML_PAGE = r"""<!doctype html>
 
   function taskSummary(h) {
     const v = h.verifier;
-    if (!v || !Number.isInteger(v.K_total) || !v.K_total || !v.detail) return null;
+    if (!v || !Number.isInteger(v.K_total) || v.K_total < 0 || !v.detail) return null;
     const d = v.detail, total = v.K_total, count = v.recovered;
     let title, target, stats, warning = "";
     switch (h.task_id) {
@@ -368,7 +368,8 @@ HTML_PAGE = r"""<!doctype html>
     ctx.fillStyle = "#34465a";
     ctx.fillRect(28, 75, 694, 9);
     ctx.fillStyle = accent;
-    ctx.fillRect(28, 75, 694 * Math.min(1, m.count / m.total), 9);
+    const progress = m.total > 0 ? Math.min(1, m.count / m.total) : (m.ready ? 1 : 0);
+    ctx.fillRect(28, 75, 694 * progress, 9);
     const rows = [[m.target, m.count + " / " + m.total], ...m.stats];
     rows.forEach(([name, value], i) => {
       const y = 135 + i * 54;
