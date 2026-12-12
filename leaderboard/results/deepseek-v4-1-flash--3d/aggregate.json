@@ -1,0 +1,33 @@
+{
+  "slug": "deepseek-v4-1-flash",
+  "model": "DeepSeek-V4.1-Flash",
+  "organization": "DeepSeek",
+  "family": "Open-Weight",
+  "harness": "roborookie-nanobot",
+  "action_mode": "ee_pose",
+  "track": "depth_3d",
+  "status": "verified",
+  "deviation": false,
+  "episodes": 60,
+  "metrics": {
+    "sr": 20.0,
+    "time_weighted_sr": 0.068,
+    "completion_rate": 6.1,
+    "false_done": 60.0,
+    "fail": 20.0,
+    "empty_stop": 80.0,
+    "avg_t_sim_s": 174.22,
+    "avg_t_wall_s": 2278.36,
+    "avg_post_clear_sim_s": 169.35,
+    "avg_spill_pct": 0.19,
+    "avg_cost_usd": null
+  },
+  "per_task": {
+    "cabinet_gold": 25.0,
+    "cat_litter": 25.0,
+    "foam_parcel": 16.7,
+    "valet_tokens": 16.7,
+    "fruit_basket": 16.7
+  },
+  "notes": ""
+}

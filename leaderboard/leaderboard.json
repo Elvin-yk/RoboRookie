@@ -1,0 +1,683 @@
+{
+  "benchmark": "RoboRookie",
+  "version": "1.0",
+  "updated_at": "2026-12-12",
+  "evaluation_matrix": {
+    "tasks": [
+      "cabinet_gold",
+      "cat_litter",
+      "foam_parcel",
+      "valet_tokens",
+      "fruit_basket"
+    ],
+    "seeds": {
+      "cabinet_gold": [
+        0,
+        1,
+        2,
+        6
+      ],
+      "cat_litter": [
+        0,
+        3,
+        5,
+        19
+      ],
+      "foam_parcel": [
+        0,
+        1,
+        5,
+        14
+      ],
+      "valet_tokens": [
+        0,
+        1,
+        11,
+        12
+      ],
+      "fruit_basket": [
+        0,
+        2,
+        4,
+        8
+      ]
+    },
+    "tracks": [
+      "standard",
+      "depth_3d",
+      "privileged"
+    ],
+    "seeds_per_task": 4,
+    "repeats_per_seed": 3,
+    "episodes_per_model": 60,
+    "embodiment": "Dual-Arm ARX X5 (Isaac Sim 5.1 / PhysX 5)",
+    "cameras": [
+      "head",
+      "left_wrist",
+      "right_wrist"
+    ],
+    "action_modes": [
+      "ee_pose",
+      "joint_pos",
+      "both"
+    ]
+  },
+  "tracks": {
+    "standard": {
+      "label": "Standard (Pure RGB — Main Leaderboard)",
+      "track": "standard",
+      "subtitle": "Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic control · Autonomous done()",
+      "status": "evaluation_in_progress",
+      "entries": [
+        {
+          "slug": "gpt-6-3-astra",
+          "model": "GPT-6.3 Astra",
+          "organization": "OpenAI",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "standard",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 68.3,
+            "time_weighted_sr": 0.222,
+            "completion_rate": 67.5,
+            "false_done": 15.0,
+            "fail": 16.7,
+            "empty_stop": 93.3,
+            "avg_t_sim_s": 155.78,
+            "avg_t_wall_s": 2563.38,
+            "avg_post_clear_sim_s": 68.95,
+            "avg_spill_pct": 0.79,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 100.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 91.7,
+            "valet_tokens": 100.0,
+            "fruit_basket": 25.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "gpt-6-2-astra",
+          "model": "GPT-6.2 Astra",
+          "organization": "OpenAI",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "standard",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 51.7,
+            "time_weighted_sr": 0.165,
+            "completion_rate": 61.3,
+            "false_done": 18.3,
+            "fail": 30.0,
+            "empty_stop": 60.0,
+            "avg_t_sim_s": 180.58,
+            "avg_t_wall_s": 3440.57,
+            "avg_post_clear_sim_s": 91.71,
+            "avg_spill_pct": 0.71,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 75.0,
+            "cat_litter": 0.0,
+            "foam_parcel": 75.0,
+            "valet_tokens": 91.7,
+            "fruit_basket": 16.7
+          },
+          "notes": ""
+        },
+        {
+          "slug": "gemini-4-neon",
+          "model": "Gemini 4 Neon",
+          "organization": "Google DeepMind",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot + agy-cli",
+          "action_mode": "ee_pose",
+          "track": "standard",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 38.3,
+            "time_weighted_sr": 0.105,
+            "completion_rate": 46.0,
+            "false_done": 28.3,
+            "fail": 33.3,
+            "empty_stop": 100.0,
+            "avg_t_sim_s": 203.03,
+            "avg_t_wall_s": 3265.63,
+            "avg_post_clear_sim_s": 103.23,
+            "avg_spill_pct": 0.26,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 33.3,
+            "cat_litter": 25.0,
+            "foam_parcel": 66.7,
+            "valet_tokens": 41.7,
+            "fruit_basket": 25.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "qwen4-max",
+          "model": "Qwen4-Max",
+          "organization": "Alibaba Qwen",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "standard",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 16.7,
+            "time_weighted_sr": 0.039,
+            "completion_rate": 0.4,
+            "false_done": 23.3,
+            "fail": 60.0,
+            "empty_stop": 66.7,
+            "avg_t_sim_s": 265.6,
+            "avg_t_wall_s": 2540.95,
+            "avg_post_clear_sim_s": 236.92,
+            "avg_spill_pct": 0.19,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 16.7,
+            "cat_litter": 25.0,
+            "foam_parcel": 8.3,
+            "valet_tokens": 8.3,
+            "fruit_basket": 25.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "qwen4-35b-a3b",
+          "model": "Qwen4-35B-A3B",
+          "organization": "Alibaba Qwen",
+          "family": "Open-Weight",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "standard",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 3.3,
+            "time_weighted_sr": 0.007,
+            "completion_rate": 2.0,
+            "false_done": 20.0,
+            "fail": 76.7,
+            "empty_stop": 13.3,
+            "avg_t_sim_s": 268.97,
+            "avg_t_wall_s": 4277.07,
+            "avg_post_clear_sim_s": 264.14,
+            "avg_spill_pct": 0.1,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 8.3,
+            "cat_litter": 0.0,
+            "foam_parcel": 0.0,
+            "valet_tokens": 0.0,
+            "fruit_basket": 8.3
+          },
+          "notes": ""
+        },
+        {
+          "slug": "deepseek-v4-1-flash",
+          "model": "DeepSeek-V4.1-Flash",
+          "organization": "DeepSeek",
+          "family": "Open-Weight",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "standard",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 21.7,
+            "time_weighted_sr": 0.067,
+            "completion_rate": 1.2,
+            "false_done": 60.0,
+            "fail": 18.3,
+            "empty_stop": 86.7,
+            "avg_t_sim_s": 186.37,
+            "avg_t_wall_s": 2743.91,
+            "avg_post_clear_sim_s": 170.47,
+            "avg_spill_pct": 0.43,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 16.7,
+            "cat_litter": 25.0,
+            "foam_parcel": 16.7,
+            "valet_tokens": 25.0,
+            "fruit_basket": 25.0
+          },
+          "notes": ""
+        }
+      ]
+    },
+    "depth_3d": {
+      "label": "+3D Tools",
+      "track": "depth_3d",
+      "subtitle": "Unknown K >= 0 · 3-camera RGB + rendered depth query tool pixel_to_3d(cam, points) (zero GT poses) · Atomic control · Autonomous done()",
+      "status": "evaluation_in_progress",
+      "entries": [
+        {
+          "slug": "gpt-6-3-astra",
+          "model": "GPT-6.3 Astra",
+          "organization": "OpenAI",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "depth_3d",
+          "status": "scheduled",
+          "deviation": false,
+          "episodes": 0,
+          "metrics": {
+            "sr": null,
+            "time_weighted_sr": null,
+            "completion_rate": null,
+            "false_done": null,
+            "fail": null,
+            "empty_stop": null,
+            "avg_t_sim_s": null,
+            "avg_t_wall_s": null,
+            "avg_post_clear_sim_s": null,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": null,
+            "cat_litter": null,
+            "foam_parcel": null,
+            "valet_tokens": null,
+            "fruit_basket": null
+          },
+          "notes": "Standard-only evaluation (diagnostic track not scheduled)."
+        },
+        {
+          "slug": "gpt-6-2-astra",
+          "model": "GPT-6.2 Astra",
+          "organization": "OpenAI",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "depth_3d",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 60.0,
+            "time_weighted_sr": 0.201,
+            "completion_rate": 63.4,
+            "false_done": 18.3,
+            "fail": 21.7,
+            "empty_stop": 73.3,
+            "avg_t_sim_s": 151.93,
+            "avg_t_wall_s": 2666.86,
+            "avg_post_clear_sim_s": 66.46,
+            "avg_spill_pct": 0.81,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 100.0,
+            "cat_litter": 8.3,
+            "foam_parcel": 75.0,
+            "valet_tokens": 91.7,
+            "fruit_basket": 25.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "gemini-4-neon",
+          "model": "Gemini 4 Neon",
+          "organization": "Google DeepMind",
+          "family": "Proprietary",
+          "harness": "agy-cli",
+          "action_mode": "ee_pose",
+          "track": "depth_3d",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 56.7,
+            "time_weighted_sr": 0.166,
+            "completion_rate": 57.0,
+            "false_done": 20.0,
+            "fail": 23.3,
+            "empty_stop": 100.0,
+            "avg_t_sim_s": 186.87,
+            "avg_t_wall_s": 2541.13,
+            "avg_post_clear_sim_s": 75.08,
+            "avg_spill_pct": 0.5,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 41.7,
+            "cat_litter": 25.0,
+            "foam_parcel": 83.3,
+            "valet_tokens": 100.0,
+            "fruit_basket": 33.3
+          },
+          "notes": ""
+        },
+        {
+          "slug": "qwen4-max",
+          "model": "Qwen4-Max",
+          "organization": "Alibaba Qwen",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "depth_3d",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 20.0,
+            "time_weighted_sr": 0.046,
+            "completion_rate": 9.0,
+            "false_done": 31.7,
+            "fail": 48.3,
+            "empty_stop": 80.0,
+            "avg_t_sim_s": 246.94,
+            "avg_t_wall_s": 3095.82,
+            "avg_post_clear_sim_s": 214.24,
+            "avg_spill_pct": 0.1,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 8.3,
+            "cat_litter": 25.0,
+            "foam_parcel": 16.7,
+            "valet_tokens": 25.0,
+            "fruit_basket": 25.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "qwen4-35b-a3b",
+          "model": "Qwen4-35B-A3B",
+          "organization": "Alibaba Qwen",
+          "family": "Open-Weight",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "depth_3d",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 23.3,
+            "time_weighted_sr": 0.077,
+            "completion_rate": 5.7,
+            "false_done": 46.7,
+            "fail": 30.0,
+            "empty_stop": 86.7,
+            "avg_t_sim_s": 201.46,
+            "avg_t_wall_s": 3768.92,
+            "avg_post_clear_sim_s": 163.66,
+            "avg_spill_pct": 0.15,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 25.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 16.7,
+            "valet_tokens": 25.0,
+            "fruit_basket": 25.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "deepseek-v4-1-flash",
+          "model": "DeepSeek-V4.1-Flash",
+          "organization": "DeepSeek",
+          "family": "Open-Weight",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "depth_3d",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 20.0,
+            "time_weighted_sr": 0.068,
+            "completion_rate": 6.1,
+            "false_done": 60.0,
+            "fail": 20.0,
+            "empty_stop": 80.0,
+            "avg_t_sim_s": 174.22,
+            "avg_t_wall_s": 2278.36,
+            "avg_post_clear_sim_s": 169.35,
+            "avg_spill_pct": 0.19,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 25.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 16.7,
+            "valet_tokens": 16.7,
+            "fruit_basket": 16.7
+          },
+          "notes": ""
+        }
+      ]
+    },
+    "privileged": {
+      "label": "Known K + GT Pose",
+      "track": "privileged",
+      "subtitle": "Exact K disclosed + live physical 3D poses via get_privileged_state() · Atomic control · Autonomous done()",
+      "status": "evaluation_in_progress",
+      "entries": [
+        {
+          "slug": "gpt-6-3-astra",
+          "model": "GPT-6.3 Astra",
+          "organization": "OpenAI",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "privileged",
+          "status": "scheduled",
+          "deviation": false,
+          "episodes": 0,
+          "metrics": {
+            "sr": null,
+            "time_weighted_sr": null,
+            "completion_rate": null,
+            "false_done": null,
+            "fail": null,
+            "empty_stop": null,
+            "avg_t_sim_s": null,
+            "avg_t_wall_s": null,
+            "avg_post_clear_sim_s": null,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": null,
+            "cat_litter": null,
+            "foam_parcel": null,
+            "valet_tokens": null,
+            "fruit_basket": null
+          },
+          "notes": "Standard-only evaluation (diagnostic track not scheduled)."
+        },
+        {
+          "slug": "gpt-6-2-astra",
+          "model": "GPT-6.2 Astra",
+          "organization": "OpenAI",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "privileged",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 85.0,
+            "time_weighted_sr": 0.514,
+            "completion_rate": 81.2,
+            "false_done": 0.0,
+            "fail": 15.0,
+            "empty_stop": 100.0,
+            "avg_t_sim_s": 89.92,
+            "avg_t_wall_s": 998.47,
+            "avg_post_clear_sim_s": 1.55,
+            "avg_spill_pct": 0.73,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 100.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 100.0,
+            "valet_tokens": 100.0,
+            "fruit_basket": 100.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "gemini-4-neon",
+          "model": "Gemini 4 Neon",
+          "organization": "Google DeepMind",
+          "family": "Proprietary",
+          "harness": "agy-cli",
+          "action_mode": "ee_pose",
+          "track": "privileged",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 75.0,
+            "time_weighted_sr": 0.43,
+            "completion_rate": 76.7,
+            "false_done": 13.3,
+            "fail": 11.7,
+            "empty_stop": 100.0,
+            "avg_t_sim_s": 119.5,
+            "avg_t_wall_s": 987.21,
+            "avg_post_clear_sim_s": 1.58,
+            "avg_spill_pct": 0.39,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 75.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 91.7,
+            "valet_tokens": 83.3,
+            "fruit_basket": 100.0
+          },
+          "notes": ""
+        },
+        {
+          "slug": "qwen4-max",
+          "model": "Qwen4-Max",
+          "organization": "Alibaba Qwen",
+          "family": "Proprietary",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "privileged",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 33.3,
+            "time_weighted_sr": 0.23,
+            "completion_rate": 18.6,
+            "false_done": 43.3,
+            "fail": 23.3,
+            "empty_stop": 100.0,
+            "avg_t_sim_s": 157.92,
+            "avg_t_wall_s": 1669.74,
+            "avg_post_clear_sim_s": 25.74,
+            "avg_spill_pct": 0.17,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 25.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 50.0,
+            "valet_tokens": 25.0,
+            "fruit_basket": 41.7
+          },
+          "notes": ""
+        },
+        {
+          "slug": "qwen4-35b-a3b",
+          "model": "Qwen4-35B-A3B",
+          "organization": "Alibaba Qwen",
+          "family": "Open-Weight",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "privileged",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 28.3,
+            "time_weighted_sr": 0.255,
+            "completion_rate": 22.2,
+            "false_done": 45.0,
+            "fail": 26.7,
+            "empty_stop": 100.0,
+            "avg_t_sim_s": 171.55,
+            "avg_t_wall_s": 3311.01,
+            "avg_post_clear_sim_s": 1.49,
+            "avg_spill_pct": 0.15,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 25.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 33.3,
+            "valet_tokens": 25.0,
+            "fruit_basket": 33.3
+          },
+          "notes": ""
+        },
+        {
+          "slug": "deepseek-v4-1-flash",
+          "model": "DeepSeek-V4.1-Flash",
+          "organization": "DeepSeek",
+          "family": "Open-Weight",
+          "harness": "roborookie-nanobot",
+          "action_mode": "ee_pose",
+          "track": "privileged",
+          "status": "verified",
+          "deviation": false,
+          "episodes": 60,
+          "metrics": {
+            "sr": 30.0,
+            "time_weighted_sr": 0.244,
+            "completion_rate": 20.6,
+            "false_done": 51.7,
+            "fail": 18.3,
+            "empty_stop": 100.0,
+            "avg_t_sim_s": 150.91,
+            "avg_t_wall_s": 1815.71,
+            "avg_post_clear_sim_s": 7.77,
+            "avg_spill_pct": 0.08,
+            "avg_cost_usd": null
+          },
+          "per_task": {
+            "cabinet_gold": 25.0,
+            "cat_litter": 25.0,
+            "foam_parcel": 25.0,
+            "valet_tokens": 33.3,
+            "fruit_basket": 41.7
+          },
+          "notes": ""
+        }
+      ]
+    }
+  }
+}

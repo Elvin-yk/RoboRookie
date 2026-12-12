@@ -1,0 +1,33 @@
+{
+  "slug": "gpt-6-2-astra",
+  "model": "GPT-6.2 Astra",
+  "organization": "OpenAI",
+  "family": "Proprietary",
+  "harness": "roborookie-nanobot",
+  "action_mode": "ee_pose",
+  "track": "privileged",
+  "status": "verified",
+  "deviation": false,
+  "episodes": 60,
+  "metrics": {
+    "sr": 85.0,
+    "time_weighted_sr": 0.514,
+    "completion_rate": 81.2,
+    "false_done": 0.0,
+    "fail": 15.0,
+    "empty_stop": 100.0,
+    "avg_t_sim_s": 89.92,
+    "avg_t_wall_s": 998.47,
+    "avg_post_clear_sim_s": 1.55,
+    "avg_spill_pct": 0.73,
+    "avg_cost_usd": null
+  },
+  "per_task": {
+    "cabinet_gold": 100.0,
+    "cat_litter": 25.0,
+    "foam_parcel": 100.0,
+    "valet_tokens": 100.0,
+    "fruit_basket": 100.0
+  },
+  "notes": ""
+}

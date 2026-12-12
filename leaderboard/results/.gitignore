@@ -1,0 +1,12 @@
+# Never commit per-trial logs, trajectories, images, or videos into GitHub results.
+# Upload trials/ (transcript.md, episode.json, obs_frames/*.jpg) to a public Hugging Face Dataset
+# and link their URLs in episodes.csv / episodes.md (see leaderboard/results/README.md).
+**/trials/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.mp4
+*.mov
+*.webm

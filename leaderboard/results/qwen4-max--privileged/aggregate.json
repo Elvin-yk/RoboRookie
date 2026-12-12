@@ -1,0 +1,33 @@
+{
+  "slug": "qwen4-max",
+  "model": "Qwen4-Max",
+  "organization": "Alibaba Qwen",
+  "family": "Proprietary",
+  "harness": "roborookie-nanobot",
+  "action_mode": "ee_pose",
+  "track": "privileged",
+  "status": "verified",
+  "deviation": false,
+  "episodes": 60,
+  "metrics": {
+    "sr": 33.3,
+    "time_weighted_sr": 0.23,
+    "completion_rate": 18.6,
+    "false_done": 43.3,
+    "fail": 23.3,
+    "empty_stop": 100.0,
+    "avg_t_sim_s": 157.92,
+    "avg_t_wall_s": 1669.74,
+    "avg_post_clear_sim_s": 25.74,
+    "avg_spill_pct": 0.17,
+    "avg_cost_usd": null
+  },
+  "per_task": {
+    "cabinet_gold": 25.0,
+    "cat_litter": 25.0,
+    "foam_parcel": 50.0,
+    "valet_tokens": 25.0,
+    "fruit_basket": 41.7
+  },
+  "notes": ""
+}
