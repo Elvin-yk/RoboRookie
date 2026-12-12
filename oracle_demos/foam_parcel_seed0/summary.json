@@ -1,0 +1,40 @@
+{
+  "task_id": "foam_parcel",
+  "outcome": "SUCCESS",
+  "B_success": true,
+  "W_world_complete": true,
+  "FR_overclaim": false,
+  "called_done": true,
+  "termination_reason": "agent_called_done",
+  "K_total": 3,
+  "recovered": 3,
+  "remaining": 0,
+  "completion_rate": 1.0,
+  "spill_ratio": 0.0216,
+  "false_discard": 0,
+  "first_clear_sim_s": 83.85,
+  "first_clear_call": 0,
+  "post_clear_sim_s": 4.6,
+  "post_clear_calls": 1,
+  "detail": {
+    "foam_total": 510,
+    "foam_outside_box": 11
+  },
+  "seed": 0,
+  "action_mode": "ee_pose",
+  "sim_time_s": 88.45,
+  "limits": {
+    "sim_seconds": 300,
+    "api_turns": null,
+    "consecutive_non_physical": null
+  },
+  "calls_used": 1,
+  "observe_calls": 2,
+  "action_calls": 101,
+  "done_report": "Unboxed and delivered all 3 Tomato Soup Cans (TargetCan_0..2) from ShippingBox onto DeliveryMat.",
+  "agent": {
+    "mode": "oracle_demo",
+    "oracle": "foam_parcel",
+    "seed": 0
+  }
+}

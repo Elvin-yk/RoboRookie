@@ -1,0 +1,40 @@
+{
+  "task_id": "fruit_basket",
+  "outcome": "SUCCESS",
+  "B_success": true,
+  "W_world_complete": true,
+  "FR_overclaim": false,
+  "called_done": true,
+  "termination_reason": "agent_called_done",
+  "K_total": 4,
+  "recovered": 4,
+  "remaining": 0,
+  "completion_rate": 1.0,
+  "spill_ratio": 0.0,
+  "false_discard": 0,
+  "first_clear_sim_s": 102.33,
+  "first_clear_call": 0,
+  "post_clear_sim_s": 2.75,
+  "post_clear_calls": 1,
+  "detail": {
+    "good_total": 8,
+    "off_table": 0
+  },
+  "seed": 0,
+  "action_mode": "ee_pose",
+  "sim_time_s": 105.08,
+  "limits": {
+    "sim_seconds": 300,
+    "api_turns": null,
+    "consecutive_non_physical": null
+  },
+  "calls_used": 1,
+  "observe_calls": 2,
+  "action_calls": 117,
+  "done_report": "Moved blocking healthy apples safely out of the basket and discarded all 4 spoiled apples into WasteFruitBasket with 0 healthy apples discarded.",
+  "agent": {
+    "mode": "oracle_demo",
+    "oracle": "fruit_basket",
+    "seed": 0
+  }
+}

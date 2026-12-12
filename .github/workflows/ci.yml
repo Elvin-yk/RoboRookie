@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies (client + dev)
+        run: uv sync --group dev
+
+      - name: Byte-compile Python sources
+        run: uv run python -m compileall -q roborookie scripts tests tools/quest_vr
+
+      - name: Verify asset manifest integrity
+        run: |
+          uv run python -c "
+          import json
+          from pathlib import Path
+          m = json.loads(Path('roborookie/assets_manifest.json').read_text())
+          assert m['repo'] == 'Elvinky/RoboRookie-Assets', m['repo']
+          assert m['total_files'] == len(m['files']) == 1246, (m['total_files'], len(m['files']))
+          rels = {r for r, _ in m['files']}
+          assert {'robots/x5/ARX.usd', 'robots/x5/X5A.urdf', 'robots/x5/curobo.yml'} <= rels
+          print(f'Manifest OK: {m[\"repo\"]}@{m[\"revision\"][:12]} ({m[\"total_files\"]} files)')
+          "
+
+      - name: Validate leaderboard JSON & Markdown renderer
+        run: uv run python scripts/summarize_leaderboard.py --markdown --all_tracks
+
+      - name: Run offline unit & integration tests
+        run: uv run pytest -v

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Submit to the Leaderboard (via Pull Request)
+    url: https://github.com/Elvin-yk/RoboRookie#leaderboard
+    about: Instructions for submitting a model or custom harness to the maintainer-verified leaderboard via PR.
+  - name: Hugging Face OpenUSD Assets
+    url: https://huggingface.co/datasets/Elvinky/RoboRookie-Assets
+    about: Download or inspect the photorealistic OpenUSD asset bundle.

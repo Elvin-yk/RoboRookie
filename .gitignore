@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store
+.venv/
+venv/
+outputs/
+wandb/
+*.mp4
+*.hdf5
+*.parquet
+/data/
+/checkpoints/
+/assets/
+/renders_v2/
+tools/quest_vr/certs/

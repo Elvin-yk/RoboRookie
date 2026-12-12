@@ -1,0 +1,44 @@
+{
+  "task_id": "cabinet_gold",
+  "outcome": "SUCCESS",
+  "B_success": true,
+  "W_world_complete": true,
+  "FR_overclaim": false,
+  "called_done": true,
+  "termination_reason": "agent_called_done",
+  "K_total": 3,
+  "recovered": 3,
+  "remaining": 0,
+  "completion_rate": 1.0,
+  "spill_ratio": 0.0,
+  "false_discard": 0,
+  "first_clear_sim_s": 96.68,
+  "first_clear_call": 0,
+  "post_clear_sim_s": 2.82,
+  "post_clear_calls": 1,
+  "detail": {
+    "drawers_opened_ge_8cm": 3,
+    "max_open_cm": {
+      "Drawer_r0_c1": 22.0,
+      "Drawer_r1_c0": 22.0,
+      "Drawer_r2_c0": 22.0
+    }
+  },
+  "seed": 0,
+  "action_mode": "ee_pose",
+  "sim_time_s": 99.5,
+  "limits": {
+    "sim_seconds": 300,
+    "api_turns": null,
+    "consecutive_non_physical": null
+  },
+  "calls_used": 1,
+  "observe_calls": 2,
+  "action_calls": 105,
+  "done_report": "Opened cabinet drawers and extracted all 3 gold bars (GoldBar_r0_c1, GoldBar_r1_c0, GoldBar_r2_c0) onto DeliveryTray.",
+  "agent": {
+    "mode": "oracle_demo",
+    "oracle": "cabinet_gold",
+    "seed": 0
+  }
+}

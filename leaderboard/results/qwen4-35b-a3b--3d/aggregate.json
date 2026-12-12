@@ -1,0 +1,33 @@
+{
+  "slug": "qwen4-35b-a3b",
+  "model": "Qwen4-35B-A3B",
+  "organization": "Alibaba Qwen",
+  "family": "Open-Weight",
+  "harness": "roborookie-nanobot",
+  "action_mode": "ee_pose",
+  "track": "depth_3d",
+  "status": "verified",
+  "deviation": false,
+  "episodes": 60,
+  "metrics": {
+    "sr": 23.3,
+    "time_weighted_sr": 0.077,
+    "completion_rate": 5.7,
+    "false_done": 46.7,
+    "fail": 30.0,
+    "empty_stop": 86.7,
+    "avg_t_sim_s": 201.46,
+    "avg_t_wall_s": 3768.92,
+    "avg_post_clear_sim_s": 163.66,
+    "avg_spill_pct": 0.15,
+    "avg_cost_usd": null
+  },
+  "per_task": {
+    "cabinet_gold": 25.0,
+    "cat_litter": 25.0,
+    "foam_parcel": 16.7,
+    "valet_tokens": 25.0,
+    "fruit_basket": 25.0
+  },
+  "notes": ""
+}

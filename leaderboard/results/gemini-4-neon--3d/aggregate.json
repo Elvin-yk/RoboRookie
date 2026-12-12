@@ -1,0 +1,33 @@
+{
+  "slug": "gemini-4-neon",
+  "model": "Gemini 4 Neon",
+  "organization": "Google DeepMind",
+  "family": "Proprietary",
+  "harness": "agy-cli",
+  "action_mode": "ee_pose",
+  "track": "depth_3d",
+  "status": "verified",
+  "deviation": false,
+  "episodes": 60,
+  "metrics": {
+    "sr": 56.7,
+    "time_weighted_sr": 0.166,
+    "completion_rate": 57.0,
+    "false_done": 20.0,
+    "fail": 23.3,
+    "empty_stop": 100.0,
+    "avg_t_sim_s": 186.87,
+    "avg_t_wall_s": 2541.13,
+    "avg_post_clear_sim_s": 75.08,
+    "avg_spill_pct": 0.5,
+    "avg_cost_usd": null
+  },
+  "per_task": {
+    "cabinet_gold": 41.7,
+    "cat_litter": 25.0,
+    "foam_parcel": 83.3,
+    "valet_tokens": 100.0,
+    "fruit_basket": 33.3
+  },
+  "notes": ""
+}
