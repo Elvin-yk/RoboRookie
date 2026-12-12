@@ -196,6 +196,15 @@ python3 scripts/run_oracle_demo.py \
 
 ---
 
+## Contributors
+
+RoboRookie is developed and maintained by [Kai Ye](https://github.com/Elvin-yk) and [Songyang Ding](https://github.com/EricKing22).
+
+<a id="contact"></a>
+For questions or collaboration inquiries, feel free to contact [Kai Ye](mailto:223015152@link.cuhk.edu.cn), [Songyang Ding](mailto:54dashuaib@gmail.com), or [Bo Zhao](mailto:bozhaonanjing@gmail.com).
+
+---
+
 ## Acknowledgements
 
 RoboRookie builds upon open-source tools and asset libraries from the robotics community:
@@ -203,9 +212,6 @@ RoboRookie builds upon open-source tools and asset libraries from the robotics c
 - Simulation & Planning: [NVIDIA Isaac Sim 5.1](https://developer.nvidia.com/isaac/sim), [Isaac Lab](https://github.com/isaac-sim/IsaacLab), and [NVIDIA cuRobo](https://github.com/NVlabs/curobo)
 - Robot & 3D Assets: [RoboDojo](https://github.com/RoboDojo-Benchmark/RoboDojo) (`ARX X5` robot model), [NVIDIA SimReady Assets](https://huggingface.co/datasets/nvidia/simready-assets), and [PolyHaven](https://polyhaven.com/)
 - Evaluation & Agent Tooling: [Harbor](https://github.com/harbor-framework/harbor) and [`nanobot-ai`](https://github.com/HKUDS/nanobot)
-
-<a id="contact"></a>
-For questions or collaboration inquiries, feel free to contact [Kai Ye](mailto:223015152@link.cuhk.edu.cn) or [Bo Zhao](mailto:bozhaonanjing@gmail.com).
 
 ---
 
