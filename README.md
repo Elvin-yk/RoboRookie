@@ -1,0 +1,215 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/roborookie_logo_dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/roborookie_logo.svg">
+  <img alt="RoboRookie" src="docs/images/roborookie_logo.svg" width="360">
+</picture>
+
+<h3>RoboRookie: Benchmarking Embodied Manipulation in Realistic Hidden-State Search Tasks</h3>
+
+<p>
+  <a href="#citation"><img alt="arXiv Coming Soon" src="docs/images/badges/arxiv.svg" height="20"/></a>
+  <a href="https://huggingface.co/datasets/Elvinky/RoboRookie-Assets"><img alt="HF Assets 877 MB" src="docs/images/badges/hf-assets.svg" height="20"/></a>
+  <a href="#leaderboard"><img alt="Leaderboard" src="docs/images/badges/leaderboard.svg" height="20"/></a>
+  <a href="#meta-quest-3s-vr-teleoperation"><img alt="Quest 3S VR" src="docs/images/badges/quest-vr.svg" height="20"/></a>
+  <a href="LICENSE"><img alt="License MIT" src="docs/images/badges/license.svg" height="20"/></a>
+</p>
+
+<img src="docs/images/roborookie_intro.webp" alt="RoboRookie Overview: Hidden-State Search Tasks and Agent-First Evaluation" width="100%"/>
+
+</div>
+
+---
+
+## News
+
+- **[2026-12-12]** We officially release **RoboRookie** — code, `877 MB` manifest-verified OpenUSD + `ARX X5` assets ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)), containerized Harbor evaluation harness, Meta Quest 3S 6-DoF VR teleoperation, and the initial Frontier Agent Leaderboard.
+
+---
+
+## Why RoboRookie?
+
+Most manipulation benchmarks evaluate action execution on tidy tables with known target states and simulator auto-termination, often requiring large training splits or heavy setup. **RoboRookie** is an **eval-only benchmark for generalist multimodal agents** (zero training split): across realistic domestic rooms, an unknown number of targets (`K ≥ 0`, including empty episodes) are hidden from view, and the simulator never auto-stops or reveals remaining progress—requiring agents to plan active searches, track what has been inspected, and explicitly call `done()` once verified clear. With five high-signal tasks and a single `877 MB` verified asset bundle, RoboRookie stays lightweight to deploy and reproduce, and supports direct first-person Meta Quest 3S VR teleoperation out of the box.
+
+| Dimension | Conventional Tabletop Benchmarks | **RoboRookie** |
+| :--- | :--- | :--- |
+| **Evaluation Focus** | Built mostly for policy/VLA training, typically with train splits or per-task pipelines | **Eval-Only for Generalist Agents**: zero train/dev split; one fixed system runs all tasks out of the box (hosted APIs or local models) |
+| **Scene & Task Realism** | Clean tabletops with isolated blocks or mugs | **5 realistic everyday domestic tasks** in lived-in rooms (PolyHaven HDRIs + NVIDIA SimReady & Blender PBR OpenUSD) |
+| **Hidden Completion State** | Known target counts and states; simulator auto-stops on physical success | **Unknown `K ≥ 0`** (incl. `K = 0` empty episodes); simulator **never auto-stops** or reveals progress—agents must search, verify, and call `done()` |
+| **Setup Footprint** | Tens of GBs, brittle multi-hour setup | **Compact & Self-Contained**: 5 high-signal tasks, single `877 MB` verified HF asset bundle (`1,246` files incl. `ARX X5` robot), `uv sync` client in seconds |
+
+---
+
+## Tasks
+
+| Task | Hidden Targets (`K`) | Agent Prompt |
+| :--- | :---: | :--- |
+| Cabinet Gold | `0–4` gold bars | Inspect this 3x3 wooden drawer cabinet on the desk. Open drawers as needed to search inside, retrieve EVERY hidden gold bar you find, and place it onto the round wooden tray on the right side of the desk. You do not know how many gold bars are hidden (there could be 0 or several). Only after you are certain no gold bars remain inside any drawer, call done(). |
+| Cat Litter | `0–6` wet clumps | Use the curved slotted litter scoop resting to the right of the cat litter box to search through the tofu cat litter. You MUST use the litter scoop to scoop, lift, and dump EVERY buried wet litter clump into the dark waste bin on the far right—do NOT grasp, lift, or handle clumps directly with bare robot fingers—while keeping clean tofu pellets inside the litter box as much as possible. You do not know how many clumps are buried (there could be 0 or several). Only after you are certain the entire litter box is clean, call done(). |
+| Foam Parcel | `0–5` soup cans | Search through the packing foam inside the open cardboard shipping box. Find EVERY hidden tomato soup can buried inside and place it onto the woven round placemat on the right side of the table, while avoiding excessive foam spillage onto the table. You do not know how many cans are buried (there could be 0 or several). Only after you are certain no cans remain in the box, call done(). |
+| Valet Tokens | `0–6` thick tokens | Search through the cluttered walnut valet tray on the table. Find EVERY thick antique brass token/coin hidden beneath the everyday objects and place it into the round wooden bowl on the right. You do not know how many brass tokens are hidden (there could be 0 or several). Only after you are certain no brass tokens remain in the tray, call done(). |
+| Fruit Basket | `0–5` rotten apples | Inspect all apples in the central wicker fruit basket from top to bottom. Move healthy apples into the empty slatted wooden crate on the left as needed to check lower layers, and place EVERY spoiled or rotten apple (mold, dark brown rot, splits, shriveled skin, or wormholes) into the dark waste bin on the right. Do NOT discard healthy apples into the waste bin. You do not know how many spoiled apples are inside (there could be 0 or several). Only after you are certain no spoiled apples remain in the wicker basket, call done(). |
+
+---
+
+## Leaderboard
+
+### Main Leaderboard — Standard (Pure RGB)
+
+_Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic control · Autonomous done()_
+
+| # | Model | Type | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | GPT-6.3 Astra | Proprietary | 68.3% | 0.222 | 67.5% | 15.0% | 16.7% | 93.3% |
+| 2 | GPT-6.2 Astra | Proprietary | 51.7% | 0.165 | 61.3% | 18.3% | 30.0% | 60.0% |
+| 3 | Gemini 4 Neon | Proprietary | 38.3% | 0.105 | 46.0% | 28.3% | 33.3% | 100.0% |
+| 4 | DeepSeek-V4.1-Flash | Open-Weight | 21.7% | 0.067 | 1.2% | 60.0% | 18.3% | 86.7% |
+| 5 | Qwen4-Max | Proprietary | 16.7% | 0.039 | 0.4% | 23.3% | 60.0% | 66.7% |
+| 6 | Qwen4-35B-A3B | Open-Weight | 3.3% | 0.007 | 2.0% | 20.0% | 76.7% | 13.3% |
+
+### Diagnostic Tracks — Success Rate (SR) Overview
+
+`5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)`:
+
+| Model | Type | Standard (RGB) | +3D Tools | Known K + GT Pose |
+| :--- | :---: | :---: | :---: | :---: |
+| GPT-6.3 Astra | Proprietary | `68.3%` | — | — |
+| GPT-6.2 Astra | Proprietary | `51.7%` | `60.0%` | `85.0%` |
+| Gemini 4 Neon | Proprietary | `38.3%` | `56.7%` | `75.0%` |
+| Qwen4-Max | Proprietary | `16.7%` | `20.0%` | `33.3%` |
+| Qwen4-35B-A3B | Open-Weight | `3.3%` | `23.3%` | `28.3%` |
+| DeepSeek-V4.1-Flash | Open-Weight | `21.7%` | `20.0%` | `30.0%` |
+
+Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json) and [`leaderboard/results/README.md`](leaderboard/results/README.md).
+
+**Submissions**: All official scores are verified by the RoboRookie maintainers via Pull Requests—open a PR adding `leaderboard/results/<results_dir>/` with `DEPLOYMENT.md` (see [`leaderboard/results/README.md`](leaderboard/results/README.md)) and share API credentials privately ([Contact](#contact)) when maintainer-run evaluation is needed.
+
+---
+
+## Evaluation
+
+RoboRookie is an eval-only benchmark with no training or dev split. All five tasks must be run by a single fixed system—one unchanged prompt and harness without task-ID routing or per-task prompts. Control is restricted to atomic `move_arm` (6-DoF fingertip pose + gripper) and/or `set_joints` (14-DoF) actions with no macro primitives, plus `done()` as the explicit stop signal. Unlike conventional benchmarks, the simulator never auto-terminates upon completion and never reveals remaining time or step limits—each episode keeps running until the agent calls `done()` (or hits a hidden safety cap). Official evaluations cover `5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)` across **three tracks** designed to isolate spatial perception and low-level manipulation bottlenecks:
+
+| Track | Track ID | Perception | Target Count (`K`) | Physical GT Pose | Bottleneck Isolated |
+| :--- | :---: | :--- | :---: | :---: | :--- |
+| **Standard (RGB)** | `standard` | 3-camera pure RGB (`observe()`) | Unknown (`K ≥ 0`) | No | End-to-end real-world hidden-state search (Main Leaderboard) |
+| **+3D Tools** | `depth_3d` | 3-camera RGB + camera depth query `pixel_to_3d(cam, points)` (zero GT) | Unknown (`K ≥ 0`) | No | Monocular 2D→3D spatial grounding error |
+| **Known K + GT Pose** | `privileged` | 3-camera RGB + live physical 3D poses (`get_privileged_state()`) | **Known** (`reset()`) | **Yes** | Dual-arm motion planning & physical manipulation ceiling |
+
+### Scoring & Metrics
+
+Every episode ends in one of three mutually exclusive outcomes (`SR + False Done + Fail = 100%`):
+
+- `SR` (Success Rate): All hidden targets are physically cleared and the agent explicitly calls `done()`.
+- `False Done`: The agent calls `done()` prematurely while hidden target(s) still remain.
+- `Fail`: The agent never calls `done()` before hitting the hidden safety cap.
+- `Time-Weighted SR` (`[0, 1]`): `I(SUCCESS) / (1 + T_sim / 60)` (with `T_sim` in seconds, i.e., `1 / (1 + t_min)`—no reference time needed). Even among successful episodes, scores decay monotonically toward `0` as elapsed simulation time grows; unsuccessful episodes score `0`.
+- `Completion Rate`: Fraction of hidden targets cleared (`completed / K`, evaluated on episodes with `K > 0`).
+- Diagnostics (recorded for analysis, not failure conditions):
+  - `K = 0` Empty Stop: Correct `done()` rate on empty (`K = 0`) episodes.
+  - `Spill Ratio`: Fraction of clean pellets/foam spilled outside containers (diagnostic only, never penalized as failure).
+  - Timing & Overhead: `T_sim` (simulated physical time), `T_wall` (real-world end-to-end time), and `Post-Clear` (extra simulation time and calls spent after all targets were already physically cleared, before the agent calls `done()`).
+  - Resource Usage: Token breakdown and USD cost.
+
+---
+
+## Quickstart
+
+### For AI Agents
+
+Copy and paste this prompt into your AI coding agent (Claude Code, Codex, Cursor, etc.):
+
+```text
+Install and verify https://github.com/Elvin-yk/RoboRookie on this machine following its Quickstart instructions.
+```
+
+### Manual Setup
+
+Prerequisites: Linux with an NVIDIA GPU, [Isaac Sim 5.1](https://developer.nvidia.com/isaac/sim), and [`uv`](https://docs.astral.sh/uv/).
+
+#### 1. Clone & Download Assets
+
+All scene OpenUSD assets and dual `ARX X5` robot files (`877 MB`, 1,246 files) live on Hugging Face ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)):
+
+```bash
+git clone https://github.com/Elvin-yk/RoboRookie.git && cd RoboRookie
+bash scripts/init_assets.sh   # optional mirror: HF_ENDPOINT=https://hf-mirror.com bash scripts/init_assets.sh
+```
+
+#### 2. Install & Run
+
+```bash
+# Install cuRobo v2 (auto-detects CUDA 12/13), sync client dependencies, and run offline tests
+bash scripts/setup.sh --sim_python /path/to/isaac_sim/bin/python
+
+# Terminal 1: start the Isaac Sim 5.1 environment server
+/path/to/isaac_sim/bin/python roborookie/env_server.py \
+  --task cabinet_gold --seed 0 --port 18900 --pilot
+
+# Terminal 2: evaluate any multimodal agent (hosted API or local vLLM)
+uv run roborookie-agent --env_url http://127.0.0.1:18900 --provider anthropic --model claude-opus-5-5
+# uv run roborookie-agent --env_url http://127.0.0.1:18900 --provider vllm --api_base http://127.0.0.1:18767/v1 --model Qwen4-35B-A3B
+```
+
+---
+
+## Meta Quest 3S VR Teleoperation
+
+<img src="docs/images/quest_vr_teleop.webp" alt="Meta Quest 3S 6-DoF First-Person Stereo VR Teleoperation in RoboRookie" width="100%"/>
+
+Step directly into any RoboRookie scene in first-person stereo 3D and control both `ARX X5` arms with Quest Touch Plus controllers. Setup, USB/Wi-Fi connection, and controller bindings: **[`tools/quest_vr/README.md`](tools/quest_vr/README.md)**.
+
+---
+
+## Oracle Replay Demos
+
+Reproducible privileged oracle controllers (`scripts/oracle_demos/`) verify physical solvability across all five tasks (`cabinet_gold`, `cat_litter`, `foam_parcel`, `valet_tokens`, `fruit_basket`; `seed=0`, `5/5 SUCCESS`) via the real-physics atomic `move_arm()` + `done()` server interface and offline `BlackBoxVerifier`. Pre-recorded logs and keyframe sheets are archived under [`oracle_demos/`](oracle_demos/).
+
+```bash
+# Replay a single task (launches env_server.py --track privileged --pilot and writes summary.json, episode_log.json, obs_frames/, and preview_timelapse.mp4)
+python3 scripts/run_oracle_demo.py \
+  --task cat_litter --seed 0 --out_dir ./oracle_runs \
+  --sim_python /path/to/isaac_sim/bin/python --gpu 0
+
+# Replay all five tasks sequentially
+python3 scripts/run_oracle_demo.py \
+  --task all --seed 0 --out_dir ./oracle_runs \
+  --sim_python /path/to/isaac_sim/bin/python --gpu 0
+```
+
+---
+
+## Citation
+
+> *arXiv preprint link will be added here upon technical report release.*
+
+```bibtex
+@misc{roborookie2026,
+  title={{RoboRookie}: Benchmarking Embodied Manipulation in Realistic Hidden-State Search Tasks},
+  author={{RoboRookie Authors}},
+  year={2026},
+  howpublished={\url{https://github.com/Elvin-yk/RoboRookie}},
+  note={arXiv preprint coming soon}
+}
+```
+
+---
+
+## Acknowledgements
+
+RoboRookie builds upon open-source tools and asset libraries from the robotics community:
+
+- Simulation & Planning: [NVIDIA Isaac Sim 5.1](https://developer.nvidia.com/isaac/sim), [Isaac Lab](https://github.com/isaac-sim/IsaacLab), and [NVIDIA cuRobo](https://github.com/NVlabs/curobo)
+- Robot & 3D Assets: [RoboDojo](https://github.com/RoboDojo-Benchmark/RoboDojo) (`ARX X5` robot model), [NVIDIA SimReady Assets](https://huggingface.co/datasets/nvidia/simready-assets), and [PolyHaven](https://polyhaven.com/)
+- Evaluation & Agent Tooling: [Harbor](https://github.com/harbor-framework/harbor) and [`nanobot-ai`](https://github.com/HKUDS/nanobot)
+
+<a id="contact"></a>
+For questions or collaboration inquiries, feel free to contact [Kai Ye](mailto:223015152@link.cuhk.edu.cn) or [Bo Zhao](mailto:bozhaonanjing@gmail.com).
+
+---
+
+## License
+
+- Code is released under the [MIT License](LICENSE).
+- 3D scene and robot assets are hosted on [`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets) (see `THIRD_PARTY_LICENSES.md` for SimReady `CC-BY-4.0` and PolyHaven `CC0` attributions).

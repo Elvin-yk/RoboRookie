@@ -1,0 +1,45 @@
+{
+  "task_id": "cat_litter",
+  "outcome": "SUCCESS",
+  "B_success": true,
+  "W_world_complete": true,
+  "FR_overclaim": false,
+  "called_done": true,
+  "termination_reason": "agent_called_done",
+  "K_total": 5,
+  "recovered": 5,
+  "remaining": 0,
+  "completion_rate": 1.0,
+  "spill_ratio": 0.0246,
+  "false_discard": 0,
+  "first_clear_sim_s": 153.68,
+  "first_clear_call": 0,
+  "post_clear_sim_s": 3.3,
+  "post_clear_calls": 1,
+  "detail": {
+    "pellets_total": 1792,
+    "pellets_spilled": 44,
+    "tool_use_compliant": true,
+    "clumps_scooped": 5,
+    "bare_hand_violations": 0,
+    "bare_hand_clumps": [],
+    "scoop_held_samples": 2596
+  },
+  "seed": 0,
+  "action_mode": "ee_pose",
+  "sim_time_s": 156.98,
+  "limits": {
+    "sim_seconds": 300,
+    "api_turns": null,
+    "consecutive_non_physical": null
+  },
+  "calls_used": 1,
+  "observe_calls": 2,
+  "action_calls": 150,
+  "done_report": "All buried litter clumps cleanly scooped with the curved slotted litter scoop, sifted, and dumped into the waste bin.",
+  "agent": {
+    "mode": "oracle_demo",
+    "oracle": "cat_litter",
+    "seed": 0
+  }
+}

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roborookie"
+version = "1.0.0"
+description = "RoboRookie: Benchmarking Embodied Manipulation in Realistic Hidden-State Search Tasks (Isaac Sim 5.1 / ARX X5)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+keywords = ["embodied-ai", "robotics-benchmark", "manipulation", "hidden-state-search", "isaac-sim", "multimodal-agents"]
+dependencies = [
+    "nanobot-ai>=0.4.2",
+]
+
+[project.urls]
+Repository = "https://github.com/Elvin-yk/RoboRookie"
+"Asset Dataset" = "https://huggingface.co/datasets/Elvinky/RoboRookie-Assets"
+Issues = "https://github.com/Elvin-yk/RoboRookie/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+roborookie-agent = "roborookie.nanobot_harness:cli_main"
+roborookie-assets = "roborookie.assets_check:main"
+
+[tool.setuptools.packages.find]
+include = ["roborookie*"]
+
+[tool.setuptools.package-data]
+roborookie = ["assets_manifest.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

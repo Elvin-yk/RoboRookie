@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a simulation physics bug, asset issue, or harness error in RoboRookie.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Concise description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Environment / Physics (all 5 tasks)
+        - Assets / Download (init_assets.sh / assets_check)
+        - Agent Harness (roborookie-agent)
+        - BlackBoxVerifier / Scoring
+        - Optional Quest 3S VR Tool
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps & Environment
+      description: Exact command, seed, Isaac Sim / cuRobo version, and logs.
+    validations:
+      required: true
