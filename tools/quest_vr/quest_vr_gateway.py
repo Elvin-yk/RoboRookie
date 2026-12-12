@@ -33,7 +33,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 FRAME_MAGIC = b"MBV2"
-UI_VERSION = "2026-12-08-v4"
+UI_VERSION = "2026-12-12-v5"
 
 VALID_TASKS = ("cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket")
 
@@ -139,7 +139,7 @@ HTML_PAGE = r"""<!doctype html>
 
 <script>
 (() => {
-  const UI_VERSION = "2026-12-08-v4";
+  const UI_VERSION = "2026-12-12-v5";
   const $ = (id) => document.getElementById(id);
   const TASK_LABELS = {
     cabinet_gold: "抽屉搜金条",
@@ -291,6 +291,97 @@ HTML_PAGE = r"""<!doctype html>
     makeMonitorSpec( 0.27, 0.32, TABLE_Z + 0.455, 0.21, 0.1575, -14.0, 8.0, 320.0 / 1440.0, 640.0 / 1440.0),
   ];
 
+  // A world-space sign above the left wrist monitor. Only the XR pass draws it.
+  const SIGN_EXPIRY_MS = 2200;
+  const taskSign = makeMonitorSpec(-0.27, 0.32, TABLE_Z + 0.747, 0.21, 0.112, 14, -7, 0, 1);
+  let signVisible = true, signTexture = null, signCanvas = null;
+  let signUpdated = -Infinity, signKey = "", signDirty = false;
+
+  function taskSummary(h) {
+    const v = h.verifier;
+    if (!v || !Number.isInteger(v.K_total) || !v.K_total || !v.detail) return null;
+    const d = v.detail, total = v.K_total, count = v.recovered;
+    let title, target, stats, warning = "";
+    switch (h.task_id) {
+      case "cabinet_gold":
+        title = "Cabinet gold";
+        target = "Bars on tray";
+        stats = [["Drawers opened 8 cm+", d.drawers_opened_ge_8cm]];
+        break;
+      case "cat_litter":
+        title = "Cat litter";
+        target = "Clumps in bin";
+        stats = [["Scooped", d.clumps_scooped + " / " + total],
+                 ["Bare-hand violations", d.bare_hand_violations],
+                 ["Pellets spilled", d.pellets_spilled]];
+        if (d.bare_hand_violations > 0) warning = "Bare hand detected. X to reset";
+        else if (d.clumps_scooped < count) warning = "Lift each clump in the scoop";
+        break;
+      case "foam_parcel":
+        title = "Foam parcel";
+        target = "Cans on mat";
+        stats = [["Foam outside box", d.foam_outside_box]];
+        break;
+      case "valet_tokens":
+        title = "Valet tokens";
+        target = "Tokens in bowl";
+        stats = [["Clutter off table", d.clutter_off_table]];
+        break;
+      case "fruit_basket":
+        title = "Fruit basket";
+        target = "Rotten apples in bin";
+        stats = [["Good apples in bin", v.false_discard], ["Apples off table", d.off_table]];
+        if (v.false_discard > 0) warning = "Remove good apples from bin";
+        break;
+      default: return null;
+    }
+    const ready = v.world_complete === true;
+    return {title, target, count, total, stats, ready, warning, remaining: v.remaining};
+  }
+
+  function updateSign(h) {
+    const m = taskSummary(h);
+    if (!m || !simReady || h.task_id !== currentTask || Number(h.seed) !== Number(currentSeed)) {
+      signUpdated = -Infinity;
+      return;
+    }
+    signUpdated = performance.now();
+    const key = JSON.stringify(m);
+    if (key === signKey) return;
+    if (!signCanvas) {
+      signCanvas = document.createElement("canvas");
+      signCanvas.width = 750;
+      signCanvas.height = 400;
+    }
+    const ctx = signCanvas.getContext("2d");
+    const accent = m.warning ? "#ffb982" : m.ready ? "#65efb9" : "#80d7ff";
+    ctx.fillStyle = "#101c2a";
+    ctx.fillRect(0, 0, 750, 400);
+    function label(text, x, y, size, color, width, align = "left") {
+      ctx.fillStyle = color;
+      ctx.font = "bold " + size + "px sans-serif";
+      ctx.textAlign = align;
+      ctx.fillText(String(text), x, y, width);
+    }
+    label(m.title, 28, 52, 42, "#fff", 450);
+    label(m.warning ? "CHECK" : m.ready ? "READY" : "IN PROGRESS", 722, 50, 32, accent, 240, "right");
+    ctx.fillStyle = "#34465a";
+    ctx.fillRect(28, 75, 694, 9);
+    ctx.fillStyle = accent;
+    ctx.fillRect(28, 75, 694 * Math.min(1, m.count / m.total), 9);
+    const rows = [[m.target, m.count + " / " + m.total], ...m.stats];
+    rows.forEach(([name, value], i) => {
+      const y = 135 + i * 54;
+      label(name, 28, y, 38, i ? "#cedbe7" : "#fff", 500);
+      label(value, 722, y, 40, "#fff", 175, "right");
+    });
+    const hint = m.warning || (m.ready ? "Press A to submit" :
+      m.remaining ? m.remaining + " remaining" : "Waiting for verification");
+    label(hint, 28, 373, 39, accent, 694);
+    signKey = key;
+    signDirty = true;
+  }
+
   function worldToXR(p, xw) {
     return [
       xw[0]*p[0] + xw[1]*p[1] + xw[2]*p[2] + xw[9],
@@ -402,12 +493,17 @@ HTML_PAGE = r"""<!doctype html>
     gl.vertexAttribPointer(locP3, 3, gl.FLOAT, false, 20, 0);
     gl.enableVertexAttribArray(locU3);
     gl.vertexAttribPointer(locU3, 2, gl.FLOAT, false, 20, 12);
-    tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
+    tex = createVideoTexture();
+  }
+
+  function createVideoTexture() {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return texture;
   }
 
   async function decodeLoop(buf) {
@@ -545,6 +641,8 @@ HTML_PAGE = r"""<!doctype html>
         optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"],
       });
       xrSession = session;
+      signUpdated = -Infinity;
+      signVisible = true;
       $("btnFPV").classList.remove("pulse");
       sendCmd("view_mode", { mode: "fpv" });
       connectWS();
@@ -602,6 +700,7 @@ HTML_PAGE = r"""<!doctype html>
               }
               if (b3 && !prevBtnState[k3]) {
                 if (side === "right") sendCmd("recenter");
+                else signVisible = !signVisible;
               }
               prevBtnState[k4] = b4; prevBtnState[k5] = b5; prevBtnState[k3] = b3;
             }
@@ -690,12 +789,23 @@ HTML_PAGE = r"""<!doctype html>
           const v0 = latestFrame.eyeVMax;
           const v1 = 1.0;
           const monQuads = DESK_MONITORS.map((m) => buildMonitorQuadVerts(m, latestFrame.xw, v0, v1));
+          const showSign = signVisible && simReady && signCanvas && performance.now() - signUpdated < SIGN_EXPIRY_MS;
+          if (showSign) {
+            if (!signTexture) signTexture = createVideoTexture();
+            if (signDirty) {
+              gl.bindTexture(gl.TEXTURE_2D, signTexture);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, signCanvas);
+              signDirty = false;
+            }
+            monQuads.push(buildMonitorQuadVerts(taskSign, latestFrame.xw, 0, 1));
+          }
           for (const view of viewerPose.views) {
             const vp = baseLayer.getViewport(view);
             gl.viewport(vp.x, vp.y, vp.width, vp.height);
             gl.uniformMatrix4fv(uLocs3d.uProj, false, view.projectionMatrix);
             gl.uniformMatrix4fv(uLocs3d.uView, false, view.transform.inverse.matrix);
-            for (const qv of monQuads) {
+            for (const [i, qv] of monQuads.entries()) {
+              gl.bindTexture(gl.TEXTURE_2D, i === DESK_MONITORS.length ? signTexture : tex);
               gl.bindBuffer(gl.ARRAY_BUFFER, vbo3d);
               gl.bufferSubData(gl.ARRAY_BUFFER, 0, qv);
               gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -831,7 +941,8 @@ HTML_PAGE = r"""<!doctype html>
               readyNoticeKey = key;
             }
           }
-          const h = await (await fetch("/api/hud")).json();
+          const h = await (await fetch("/api/hud", {cache: "no-store"})).json();
+          if (xrSession) updateSign(h);
           $("fpsPill").textContent = `${h.fps ?? "--"} FPS`;
         } else if (st.state === "error") {
           simReady = false;
@@ -863,7 +974,8 @@ HTML_PAGE = r"""<!doctype html>
         }
       }
     } catch (_) {}
-    setTimeout(poll, simReady ? 900 : 450);
+    if (!simReady) signUpdated = -Infinity;
+    setTimeout(poll, simReady && !xrSession ? 900 : 450);
   }
 
   checkXR();
