@@ -41,7 +41,7 @@ def gripper_command(
     """Latch the per-finger target until the same hand reclaims the trigger."""
     if not held:
         return previous, False
-    if not isinstance(trigger, (float, int)) or not math.isfinite(trigger):
+    if isinstance(trigger, bool) or not isinstance(trigger, (float, int)) or not math.isfinite(trigger):
         return previous, engaged
     squeeze = max(0.0, min(1.0, trigger))
     target = FINGER_TRAVEL_M * (1.0 - squeeze)

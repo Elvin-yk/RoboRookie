@@ -341,7 +341,7 @@ class VRFlightRecorder:
                 "clutched": bool(st["clutched"]),
                 "ik_ok": bool(st["ik_ok"]),
                 "tracking": st["tracking"],
-                "tip_quat_wxyz": tip_q.tolist(),
+                "tip_quat_wxyz": [round(float(v), 5) for v in tip_q.detach().cpu().tolist()],
                 "cmd_grip_mm": round(float(st["cmd_grip"]) * 1e3, 2),
                 "q7_mm": round(float(q78[0]), 2),
                 "q8_mm": round(float(q78[1]), 2),
@@ -840,8 +840,8 @@ class QuestStereoTeleopEngine:
             ik = self._ik_for(side)
             st["cmd_q"] = ik.arm.data.joint_pos[0, ik.arm_ids].clone()
             p, q, _ = ik.tip_pose_w()
-            st["cmd_xyz"] = p.cpu().numpy().astype(np.float64)
-            st["cmd_R"] = _quat_wxyz_to_rotmat(q.cpu().numpy())
+            st["cmd_xyz"] = p.detach().cpu().numpy().astype(np.float64)
+            st["cmd_R"] = _quat_wxyz_to_rotmat(q.detach().cpu().numpy())
             st["clutched"] = False
             st["ik_ok"] = True
         st["tracking"] = {}
@@ -968,17 +968,19 @@ class QuestStereoTeleopEngine:
     def _decorate_wrist_panel(self, img_bgr: np.ndarray, side: str) -> np.ndarray:
         out = cv2.resize(img_bgr, (WRIST_W, WRIST_H), interpolation=cv2.INTER_AREA)
         st = self.arm_state[side]
+        quality = st["tracking"].get("ik", "")
         col = (248, 189, 56) if st["clutched"] else (150, 175, 205)
+        if quality in ("half", "position"):
+            col = (40, 180, 250)
         if not st["ik_ok"]:
             col = (60, 60, 245)
         # Sleek monitor bezel + crisp header tag
         cv2.rectangle(out, (0, 0), (WRIST_W - 1, WRIST_H - 1), (18, 24, 34), 6)
         cv2.rectangle(out, (3, 3), (WRIST_W - 4, WRIST_H - 4), col, 2)
-        quality = st["tracking"].get("ik", "")
-        if quality in ("half", "position"):
-            col = (40, 180, 250)
-        lbl = f"{side.upper()} WRIST  {quality.upper()}"
-        cv2.rectangle(out, (6, 6), (235, 28), (14, 18, 26), -1)
+        lbl = f"{side.upper()} WRIST  {quality.upper()}" if quality else f"{side.upper()} WRIST"
+        (tw, _), _ = cv2.getTextSize(lbl, cv2.FONT_HERSHEY_SIMPLEX, 0.48, 1)
+        box_w = min(WRIST_W - 7, max(118, 18 + tw))
+        cv2.rectangle(out, (6, 6), (box_w, 28), (14, 18, 26), -1)
         cv2.putText(out, lbl, (12, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.48, col, 1, cv2.LINE_AA)
         return out
 
@@ -1137,8 +1139,6 @@ class QuestStereoTeleopEngine:
                 st["override_ticks"] > 0 for st in self.arm_state.values()
             )
             self._last_active = active
-            if not any(st["clutched"] or st["override_ticks"] for st in self.arm_state.values()):
-                n_ticks, remainder = 2, 0.0
             self._step_physics_chunk(n_ticks=n_ticks)
             self._render_and_publish(steps=n_ticks)
 
