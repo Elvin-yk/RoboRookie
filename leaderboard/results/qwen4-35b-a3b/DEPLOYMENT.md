@@ -6,7 +6,7 @@ Reproducibility configuration for the official 60-episode **Qwen4-35B-A3B** eval
 
 | Setting | Value |
 |---|---|
-| **Model / Slug** | `Qwen4-35B-A3B` (`qwen4-35b-a3b`, Open-Weight MoE 35B total / 3B active) |
+| **Model / Slug** | `Qwen4-35B-A3B` (`qwen4-35b-a3b`, MoE 35B total / 3B active) |
 | **Serving Engine & Precision** | `llama.cpp b13091` (`llama-server`), unquantized **BF16** (`Qwen4-35B-A3B-BF16.gguf` + `mmproj-Qwen4-35B-A3B-BF16.gguf`), FlashAttention (`-fa on`), lossless MTP speculative decoding (`--spec-type draft-mtp`), PLE table on host RAM (`-ot per_layer_token_embd=CPU`) |
 | **Track & Matrix** | `standard` — 60 episodes (`5 tasks × 4 official seeds × 3 repeats`, `--pilot` 300 s sim-time cap, no agent turn/wall cap) |
 | **Harness & Revision** | `roborookie-nanobot` (`nanobot-ai`, Harbor `0.28.0`, container-isolated `roborookie-agent:py312`, `action_mode=ee_pose`), RoboRookie `main@57b984e` |

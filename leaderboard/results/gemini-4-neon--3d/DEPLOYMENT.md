@@ -6,7 +6,7 @@ Reproducibility configuration for the official 60-episode **Gemini 4 Neon** eval
 
 | Setting | Value |
 |---|---|
-| **Model / Slug** | `Gemini 4 Neon` (`gemini-4-neon`, Proprietary, Google DeepMind) |
+| **Model / Slug** | `Gemini 4 Neon` (`gemini-4-neon`, Google DeepMind) |
 | **Served Model ID** | `gemini-4-neon-medium` (`reasoning_effort=medium`) |
 | **Track & Matrix** | `depth_3d` — 60 episodes (`5 tasks × 4 official seeds × 3 repeats`, `--pilot` 300 s sim-time cap, no agent turn/wall cap) |
 | **Harness & Revision** | `agy-cli` (Antigravity CLI `1.5.28` + RoboRookie MCP); Harbor `0.28.0`, container-isolated `roborookie-agent:py312`, `action_mode=ee_pose`, RoboRookie `main@83e3357` |

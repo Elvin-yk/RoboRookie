@@ -56,7 +56,6 @@ def aggregate_summaries(
     *,
     model_id: str,
     organization: str = "",
-    family: str = "Proprietary",
     harness: str = "roborookie-nanobot",
     action_mode: str = "ee_pose",
     track: str = "standard",
@@ -145,7 +144,6 @@ def aggregate_summaries(
         "slug": slug or _slugify(model_id),
         "model": model_id,
         "organization": organization,
-        "family": family,
         "harness": harness,
         "action_mode": action_mode,
         "track": canonical_track,
@@ -194,19 +192,19 @@ def render_overview_markdown_table(leaderboard: dict[str, Any]) -> str:
     std_entries = (tracks.get("standard") or {}).get("entries") or []
 
     # Preserve canonical model order from standard, adding any extra slugs discovered in other tracks.
-    model_meta: list[tuple[str, str, str]] = []
+    model_meta: list[tuple[str, str]] = []
     seen_slugs: set[str] = set()
     for e in std_entries:
         slug = str(e.get("slug") or "")
         if slug and slug not in seen_slugs:
             seen_slugs.add(slug)
-            model_meta.append((slug, str(e.get("model") or slug), str(e.get("family") or "—")))
+            model_meta.append((slug, str(e.get("model") or slug)))
     for tk in VALID_TRACKS:
         for e in (tracks.get(tk) or {}).get("entries") or []:
             slug = str(e.get("slug") or "")
             if slug and slug not in seen_slugs:
                 seen_slugs.add(slug)
-                model_meta.append((slug, str(e.get("model") or slug), str(e.get("family") or "—")))
+                model_meta.append((slug, str(e.get("model") or slug)))
 
     by_track_slug: dict[str, dict[str, dict[str, Any]]] = {
         tk: {str(e.get("slug") or ""): e for e in ((tracks.get(tk) or {}).get("entries") or [])}
@@ -214,16 +212,16 @@ def render_overview_markdown_table(leaderboard: dict[str, Any]) -> str:
     }
 
     lines = [
-        "| Model | Type | Standard (RGB) | +3D Tools | Known K + GT Pose |",
-        "| :--- | :---: | :---: | :---: | :---: |",
+        "| Model | Standard (RGB) | +3D Tools | Known K + GT Pose |",
+        "| :--- | :---: | :---: | :---: |",
     ]
-    for slug, model_name, family in model_meta:
+    for slug, model_name in model_meta:
         cells = []
         for tk in VALID_TRACKS:
             entry = by_track_slug[tk].get(slug)
             sr = (entry.get("metrics") or {}).get("sr") if entry else None
             cells.append(f"`{_fmt_metric(sr, '%')}`" if sr is not None else "—")
-        lines.append(f"| {model_name} | {family} | " + " | ".join(cells) + " |")
+        lines.append(f"| {model_name} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -240,8 +238,8 @@ def render_markdown_table(
     entries = _sorted_track_entries(t_obj.get("entries", []))
     show_per_task = (track_id == "standard") if include_per_task is None else bool(include_per_task)
 
-    header = "| # | Model | Type | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop |"
-    align = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+    header = "| # | Model | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop |"
+    align = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
     if include_status:
         header += " Status |"
         align += " :---: |"
@@ -251,7 +249,7 @@ def render_markdown_table(
         star = "*" if e.get("deviation") else ""
         rank = str(idx) if m.get("sr") is not None else "—"
         row = (
-            f"| {rank} | {e['model']}{star} | {e.get('family', '—')} "
+            f"| {rank} | {e['model']}{star} "
             f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('time_weighted_sr'), '', 3)} "
             f"| {_fmt_metric(m.get('completion_rate'), '%')} | {_fmt_metric(m.get('false_done'), '%')} "
             f"| {_fmt_metric(m.get('fail'), '%')} | {_fmt_metric(m.get('empty_stop'), '%')} |"
@@ -366,7 +364,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--runs_dir", default="", help="Directory containing RoboRookie episode summary.json files.")
     p.add_argument("--model_id", default="", help="Display name of evaluated model.")
     p.add_argument("--organization", default="", help="Model/team organization.")
-    p.add_argument("--family", default="Proprietary", choices=["Proprietary", "Open-Weight", "Diagnostic"])
     p.add_argument("--harness", default="roborookie-nanobot")
     p.add_argument("--action_mode", default="ee_pose", choices=["ee_pose", "joint_pos", "both"])
     p.add_argument("--track", default="standard", choices=list(VALID_TRACKS))
@@ -397,7 +394,6 @@ def main(argv: list[str] | None = None) -> int:
             summaries,
             model_id=args.model_id,
             organization=args.organization,
-            family=args.family,
             harness=args.harness,
             action_mode=args.action_mode,
             track=track_id,

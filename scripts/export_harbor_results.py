@@ -425,7 +425,6 @@ def export_results(
     model_slug: str,
     track: str = "standard",
     organization: str = "",
-    family: str = "Open-Weight",
     harness: str = "roborookie-nanobot",
     action_mode: str = "ee_pose",
     media_dir: Path | None = None,
@@ -802,7 +801,6 @@ def export_results(
                 valid_summaries,
                 model_id=model_name,
                 organization=organization,
-                family=family,
                 harness=harness,
                 action_mode=action_mode,
                 track=canonical_track,
@@ -893,7 +891,6 @@ def main(argv: list[str] | None = None) -> int:
         help="Evaluation track (default: standard).",
     )
     p.add_argument("--organization", default="")
-    p.add_argument("--family", default="Open-Weight", choices=["Proprietary", "Open-Weight", "Diagnostic"])
     p.add_argument("--harness", default="roborookie-nanobot")
     p.add_argument("--action_mode", default="ee_pose", choices=["ee_pose", "joint_pos", "both"])
     p.add_argument(
@@ -929,7 +926,6 @@ def main(argv: list[str] | None = None) -> int:
         model_slug=args.model_slug,
         track=args.track,
         organization=args.organization,
-        family=args.family,
         harness=args.harness,
         action_mode=args.action_mode,
         media_dir=args.media_dir,

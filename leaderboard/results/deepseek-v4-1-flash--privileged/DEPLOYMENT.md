@@ -6,7 +6,7 @@ Reproducibility configuration for the official 60-episode **DeepSeek-V4.1-Flash*
 
 | Setting | Value |
 |---|---|
-| **Model / Slug** | `DeepSeek-V4.1-Flash` (`deepseek-v4-1-flash`, Open-Weight) |
+| **Model / Slug** | `DeepSeek-V4.1-Flash` (`deepseek-v4-1-flash`) |
 | **Served Model ID** | `deepseek-v4.1-flash-1017` (OpenAI-compatible Chat Completions endpoint) |
 | **Track & Matrix** | `privileged` — 60 episodes (`5 tasks × 4 official seeds × 3 repeats`, exact `K` + `get_privileged_state()`, `--pilot` 300 s sim-time cap, no agent turn/wall cap) |
 | **Harness & Revision** | `roborookie-nanobot` (`nanobot-ai`, Harbor `0.28.0`, container-isolated `roborookie-agent:py312`, `action_mode=ee_pose`), RoboRookie `main@57b984e` (exported `main@39507f9`) |

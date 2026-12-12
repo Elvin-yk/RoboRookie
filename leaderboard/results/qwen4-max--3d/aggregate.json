@@ -2,7 +2,6 @@
   "slug": "qwen4-max",
   "model": "Qwen4-Max",
   "organization": "Alibaba Qwen",
-  "family": "Proprietary",
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "depth_3d",

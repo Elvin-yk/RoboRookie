@@ -59,27 +59,27 @@ Most manipulation benchmarks evaluate action execution on tidy tables with known
 
 _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic control · Autonomous done()_
 
-| # | Model | Type | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | GPT-6.3 Astra | Proprietary | 68.3% | 0.222 | 67.5% | 15.0% | 16.7% | 93.3% |
-| 2 | GPT-6.2 Astra | Proprietary | 51.7% | 0.165 | 61.3% | 18.3% | 30.0% | 60.0% |
-| 3 | Gemini 4 Neon | Proprietary | 38.3% | 0.105 | 46.0% | 28.3% | 33.3% | 100.0% |
-| 4 | DeepSeek-V4.1-Flash | Open-Weight | 21.7% | 0.067 | 1.2% | 60.0% | 18.3% | 86.7% |
-| 5 | Qwen4-Max | Proprietary | 16.7% | 0.039 | 0.4% | 23.3% | 60.0% | 66.7% |
-| 6 | Qwen4-35B-A3B | Open-Weight | 3.3% | 0.007 | 2.0% | 20.0% | 76.7% | 13.3% |
+| # | Model | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | GPT-6.3 Astra | 68.3% | 0.222 | 67.5% | 15.0% | 16.7% | 93.3% |
+| 2 | GPT-6.2 Astra | 51.7% | 0.165 | 61.3% | 18.3% | 30.0% | 60.0% |
+| 3 | Gemini 4 Neon | 38.3% | 0.105 | 46.0% | 28.3% | 33.3% | 100.0% |
+| 4 | DeepSeek-V4.1-Flash | 21.7% | 0.067 | 1.2% | 60.0% | 18.3% | 86.7% |
+| 5 | Qwen4-Max | 16.7% | 0.039 | 0.4% | 23.3% | 60.0% | 66.7% |
+| 6 | Qwen4-35B-A3B | 3.3% | 0.007 | 2.0% | 20.0% | 76.7% | 13.3% |
 
 ### Diagnostic Tracks — Success Rate (SR) Overview
 
 `5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)`:
 
-| Model | Type | Standard (RGB) | +3D Tools | Known K + GT Pose |
-| :--- | :---: | :---: | :---: | :---: |
-| GPT-6.3 Astra | Proprietary | `68.3%` | — | — |
-| GPT-6.2 Astra | Proprietary | `51.7%` | `60.0%` | `85.0%` |
-| Gemini 4 Neon | Proprietary | `38.3%` | `56.7%` | `75.0%` |
-| Qwen4-Max | Proprietary | `16.7%` | `20.0%` | `33.3%` |
-| Qwen4-35B-A3B | Open-Weight | `3.3%` | `23.3%` | `28.3%` |
-| DeepSeek-V4.1-Flash | Open-Weight | `21.7%` | `20.0%` | `30.0%` |
+| Model | Standard (RGB) | +3D Tools | Known K + GT Pose |
+| :--- | :---: | :---: | :---: |
+| GPT-6.3 Astra | `68.3%` | — | — |
+| GPT-6.2 Astra | `51.7%` | `60.0%` | `85.0%` |
+| Gemini 4 Neon | `38.3%` | `56.7%` | `75.0%` |
+| Qwen4-Max | `16.7%` | `20.0%` | `33.3%` |
+| Qwen4-35B-A3B | `3.3%` | `23.3%` | `28.3%` |
+| DeepSeek-V4.1-Flash | `21.7%` | `20.0%` | `30.0%` |
 
 Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json) and [`leaderboard/results/README.md`](leaderboard/results/README.md).
 

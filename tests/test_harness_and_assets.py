@@ -750,9 +750,10 @@ def test_summarize_leaderboard_aggregator(tmp_path: Path):
         (d / "summary.json").write_text(json.dumps(payload), encoding="utf-8")
 
     loaded = mod.load_episode_summaries(tmp_path)
-    entry = mod.aggregate_summaries(loaded, model_id="TestModel-V1", organization="TestLab", family="Open-Weight")
+    entry = mod.aggregate_summaries(loaded, model_id="TestModel-V1", organization="TestLab")
     assert entry["track"] == "standard"
     assert "protocol" not in entry
+    assert "family" not in entry
     assert entry["harness"] == "roborookie-nanobot"
     assert entry["episodes"] == 4
     assert entry["metrics"]["sr"] == 50.0
@@ -864,7 +865,7 @@ def test_official_eval_seeds_consistent_with_leaderboard():
         assert track_obj["track"] == track_id
         assert "protocol" not in track_obj
         assert [e["slug"] for e in track_obj["entries"]] == expected_slugs
-        assert all(e["track"] == track_id and "protocol" not in e for e in track_obj["entries"])
+        assert all(e["track"] == track_id and "protocol" not in e and "family" not in e for e in track_obj["entries"])
 
     for legacy_name in ("agent_standard", "agent_3d", "agent_known_k", "agent_privileged", "known_k", ""):
         with pytest.raises(ValueError):
@@ -877,6 +878,7 @@ def test_official_eval_seeds_consistent_with_leaderboard():
     assert "### Diagnostic Tracks — Success Rate (SR) Overview" in readme_md
     assert "| Known K |" not in readme_md
     assert "| Status |" not in readme_md
+    assert "| Type |" not in readme_md
     assert "Claude Opus 5.5" not in readme_md
     assert "Kimi" not in readme_md and "Grok" not in readme_md
 
@@ -889,6 +891,7 @@ def test_official_eval_seeds_consistent_with_leaderboard():
         "K=0 Empty Stop",
     ):
         assert heading in full_md
+    assert "| Type |" not in full_md
     assert "### Track 3: Known K\n" not in full_md
     assert "Kimi" not in full_md and "Grok" not in full_md
 
