@@ -62,13 +62,13 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 | # | Model | Open | SR | Time-Weighted SR | Completion | Tokens (In / Out) | Est. Cost |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | GPT-6.3 Astra | No | 68.3% | 0.222 | 67.5% | 614M / 0.63M | ~$362 |
-| 2 | GPT-6.2 Astra | No | 51.7% | 0.165 | 61.3% | 817M / 0.82M* | ~$478* |
+| 2 | GPT-6.2 Astra | No | 51.7% | 0.165 | 61.3% | 901M / 0.82M | ~$513 |
 | 3 | Gemini 4 Neon | No | 38.3% | 0.105 | 46.0% | 1,185M / 4.17M | ~$339 |
 | 4 | DeepSeek-V4.1-Flash | Yes | 21.7% | 0.067 | 1.2% | 1,920M / 11.9M | ~$37 |
 | 5 | Qwen4-Max | No | 16.7% | 0.039 | 0.4% | 1,377M / 7.11M | ~$185 |
-| 6 | Qwen4-35B-A3B | Yes | 3.3% | 0.007 | 2.0% | 3,825M / 13.5M | ~$18† |
+| 6 | Qwen4-35B-A3B | Yes | 3.3% | 0.007 | 2.0% | 3,825M / 13.5M | ~$18 |
 
-> _Tokens and Est. Cost are 60-episode totals estimated from recorded prompt/cached/output tokens at published standard API rates (2026-12-12). `*` GPT-6.2 Astra logged tokens on 59/60 episodes (scaled to 60). `†` Qwen4-35B-A3B was run self-hosted on local GPUs; USD cost is estimated at Alibaba Cloud Model Studio API rates for comparison._
+> _60-episode totals; Est. Cost uses standard API pricing incl. prompt caching (self-hosted Qwen4-35B-A3B estimated at Alibaba Cloud API rates)._
 
 ### Diagnostic Tracks — Success Rate (SR) Overview
 
@@ -82,6 +82,8 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 | DeepSeek-V4.1-Flash | `21.7%` | `20.0%` | `30.0%` |
 | Qwen4-Max | `16.7%` | `20.0%` | `33.3%` |
 | Qwen4-35B-A3B | `3.3%` | `23.3%` | `28.3%` |
+
+> _Same 60 episodes and robot control across tracks: `Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)._
 
 Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json) and [`leaderboard/results/README.md`](leaderboard/results/README.md).
 

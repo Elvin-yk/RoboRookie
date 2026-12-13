@@ -890,6 +890,7 @@ def test_official_eval_seeds_consistent_with_leaderboard():
             assert isinstance(e.get("open"), bool)
             if e.get("status") == "verified":
                 m = e["metrics"]
+                assert m.get("token_episodes") == e.get("episodes") == 60
                 assert m.get("total_prompt_tokens", 0) > 0
                 assert m.get("total_completion_tokens", 0) > 0
                 assert m.get("est_total_cost_usd", 0) > 0

@@ -21,11 +21,11 @@
     "avg_post_clear_sim_s": 91.71,
     "avg_spill_pct": 0.71,
     "avg_cost_usd": null,
-    "token_episodes": 59,
-    "total_prompt_tokens": 803000588,
-    "total_cached_tokens": 787658172,
-    "total_completion_tokens": 807388,
-    "est_total_cost_usd": 478.07
+    "token_episodes": 60,
+    "total_prompt_tokens": 901446342,
+    "total_cached_tokens": 885745084,
+    "total_completion_tokens": 819153,
+    "est_total_cost_usd": 512.67
   },
   "per_task": {
     "cabinet_gold": 75.0,

@@ -232,11 +232,10 @@ def _fmt_tokens_in_out(entry: dict[str, Any]) -> str:
     out_tok = m.get("total_completion_tokens")
     if in_tok is None or out_tok is None:
         return "—"
-    scaled = _is_token_scaled(entry)
-    factor = (entry["episodes"] / m["token_episodes"]) if scaled else 1.0
+    factor = (entry["episodes"] / m["token_episodes"]) if _is_token_scaled(entry) else 1.0
     in_s = _fmt_millions(float(in_tok) * factor, compact_int=True)
     out_s = _fmt_millions(float(out_tok) * factor, compact_int=False)
-    return f"{in_s} / {out_s}{'*' if scaled else ''}"
+    return f"{in_s} / {out_s}"
 
 
 def _fmt_est_cost(entry: dict[str, Any]) -> str:
@@ -246,11 +245,10 @@ def _fmt_est_cost(entry: dict[str, Any]) -> str:
         cost = float(m["avg_cost_usd"]) * int(entry["episodes"])
     if cost is None:
         return "—"
-    suffix = ("*" if _is_token_scaled(entry) else "") + ("†" if entry.get("self_hosted") else "")
     cost_f = float(cost)
     if cost_f >= 1.0:
-        return f"~${cost_f:,.0f}{suffix}"
-    return f"~${cost_f:.2f}{suffix}"
+        return f"~${cost_f:,.0f}"
+    return f"~${cost_f:.2f}"
 
 
 def _sorted_track_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -394,30 +392,30 @@ def render_readme_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
         )
     )
 
-    notes: list[str] = [
-        "Tokens and Est. Cost are 60-episode totals estimated from recorded prompt/cached/output tokens at published standard API rates (2026-12-12)."
-    ]
-    scaled_models = [e for e in std_entries if _is_token_scaled(e)]
-    if scaled_models:
-        parts = [
-            f"{e['model']} logged tokens on {(e.get('metrics') or {}).get('token_episodes')}/{e.get('episodes')} episodes (scaled to {e.get('episodes')})"
-            for e in scaled_models
-        ]
-        notes.append("`*` " + "; ".join(parts) + ".")
     self_hosted_models = [e["model"] for e in std_entries if e.get("self_hosted")]
     if self_hosted_models:
         names = ", ".join(self_hosted_models)
-        notes.append(f"`†` {names} was run self-hosted on local GPUs; USD cost is estimated at Alibaba Cloud Model Studio API rates for comparison.")
+        main_note = f"60-episode totals; Est. Cost uses standard API pricing incl. prompt caching (self-hosted {names} estimated at Alibaba Cloud API rates)."
+    else:
+        main_note = "60-episode totals; Est. Cost uses standard API pricing incl. prompt caching."
+
+    diag_note = (
+        "Same 60 episodes and robot control across tracks: `Standard (RGB)` uses raw images only, "
+        "`+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals "
+        "target counts and exact object poses (`—`: not yet evaluated)."
+    )
 
     blocks.extend([
         "",
-        "> _" + " ".join(notes) + "_",
+        f"> _{main_note}_",
         "",
         "### Diagnostic Tracks — Success Rate (SR) Overview",
         "",
         "`5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)`:",
         "",
         render_overview_markdown_table(leaderboard),
+        "",
+        f"> _{diag_note}_",
     ])
     return "\n".join(blocks)
 
