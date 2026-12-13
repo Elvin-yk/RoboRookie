@@ -392,12 +392,7 @@ def render_readme_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
         )
     )
 
-    self_hosted_models = [e["model"] for e in std_entries if e.get("self_hosted")]
-    if self_hosted_models:
-        names = ", ".join(self_hosted_models)
-        main_note = f"60-episode totals; Est. Cost uses standard API pricing incl. prompt caching (self-hosted {names} estimated at Alibaba Cloud API rates)."
-    else:
-        main_note = "60-episode totals; Est. Cost uses standard API pricing incl. prompt caching."
+    main_note = "60-episode totals; Est. Cost uses standard API pricing incl. prompt caching."
 
     diag_note = (
         "Same 60 episodes and robot control across tracks: `Standard (RGB)` uses raw images only, "

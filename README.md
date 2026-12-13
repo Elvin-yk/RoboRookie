@@ -68,7 +68,7 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 | 5 | Qwen4-Max | No | 16.7% | 0.039 | 0.4% | 1,377M / 7.11M | ~$185 |
 | 6 | Qwen4-35B-A3B | Yes | 3.3% | 0.007 | 2.0% | 3,825M / 13.5M | ~$18 |
 
-> _60-episode totals; Est. Cost uses standard API pricing incl. prompt caching (self-hosted Qwen4-35B-A3B estimated at Alibaba Cloud API rates)._
+> _60-episode totals; Est. Cost uses standard API pricing incl. prompt caching._
 
 ### Diagnostic Tracks — Success Rate (SR) Overview
 
