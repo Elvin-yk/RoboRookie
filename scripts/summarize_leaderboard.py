@@ -296,8 +296,15 @@ def render_overview_markdown_table(leaderboard: dict[str, Any]) -> str:
         cells = []
         for tk in VALID_TRACKS:
             entry = by_track_slug[tk].get(slug)
-            sr = (entry.get("metrics") or {}).get("sr") if entry else None
-            cells.append(f"`{_fmt_metric(sr, '%')}`" if sr is not None else "—")
+            metrics = (entry.get("metrics") or {}) if entry else {}
+            sr = metrics.get("sr")
+            comp = metrics.get("completion_rate")
+            if sr is not None and comp is not None:
+                cells.append(f"`{_fmt_metric(sr, '%')} / {_fmt_metric(comp, '%')}`")
+            elif sr is not None:
+                cells.append(f"`{_fmt_metric(sr, '%')}`")
+            else:
+                cells.append("—")
         lines.append(f"| {model_name} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
@@ -400,16 +407,16 @@ def render_readme_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
     )
 
     diag_note = (
-        "Same 60 episodes and robot control across tracks (values report SR): `Standard (RGB)` uses raw images only, "
-        "`+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals "
-        "target counts and exact object poses (`—`: not yet evaluated)."
+        "Each cell shows `SR / Completion` across the same 60 episodes and robot control: "
+        "`Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), "
+        "and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)."
     )
 
     blocks.extend([
         "",
         f"> _{main_note}_",
         "",
-        "### Diagnostic Tracks — Success Rate (SR) Overview",
+        "### Diagnostic Tracks — SR / Completion Overview",
         "",
         "`5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)`:",
         "",
@@ -424,7 +431,7 @@ def render_full_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
     """Render the complete 3-track README Leaderboard section (Overview matrix + 3 track tables)."""
     tracks = leaderboard.get("tracks") or {}
     blocks: list[str] = [
-        "### Overview — Success Rate (SR) Across All 3 Tracks",
+        "### Overview — SR / Completion Across All 3 Tracks",
         "",
         "`5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)`:",
         "",

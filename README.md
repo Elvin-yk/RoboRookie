@@ -70,20 +70,20 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 
 > _Metrics across 60 episodes (`5 tasks × 4 seeds × 3 repeats`): **Open** = open-weight model; **SR** = full task success with autonomous `done()`; **Completion** = average share of hidden targets retrieved on non-empty (`K > 0`) episodes; **Time-Weighted SR** = `1 / (1 + T_sim / 60)` on successful episodes (`0` on failure), rewarding faster completion; **Tokens (In / Out)** and **Est. Cost** = 60-episode totals using standard API pricing incl. prompt caching._
 
-### Diagnostic Tracks — Success Rate (SR) Overview
+### Diagnostic Tracks — SR / Completion Overview
 
 `5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)`:
 
 | Model | Standard (RGB) | +3D Tools | Known K + GT Pose |
 | :--- | :---: | :---: | :---: |
-| GPT-6.3 Astra | `68.3%` | — | — |
-| GPT-6.2 Astra | `51.7%` | `60.0%` | `85.0%` |
-| Gemini 4 Neon | `38.3%` | `56.7%` | `75.0%` |
-| DeepSeek-V4.1-Flash | `21.7%` | `20.0%` | `30.0%` |
-| Qwen4-Max | `16.7%` | `20.0%` | `33.3%` |
-| Qwen4-35B-A3B | `3.3%` | `23.3%` | `28.3%` |
+| GPT-6.3 Astra | `68.3% / 67.5%` | — | — |
+| GPT-6.2 Astra | `51.7% / 61.3%` | `60.0% / 63.4%` | `85.0% / 81.2%` |
+| Gemini 4 Neon | `38.3% / 46.0%` | `56.7% / 57.0%` | `75.0% / 76.7%` |
+| DeepSeek-V4.1-Flash | `21.7% / 1.2%` | `20.0% / 6.1%` | `30.0% / 20.6%` |
+| Qwen4-Max | `16.7% / 0.4%` | `20.0% / 9.0%` | `33.3% / 18.6%` |
+| Qwen4-35B-A3B | `3.3% / 2.0%` | `23.3% / 5.7%` | `28.3% / 22.2%` |
 
-> _Same 60 episodes and robot control across tracks (values report SR): `Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)._
+> _Each cell shows `SR / Completion` across the same 60 episodes and robot control: `Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)._
 
 Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json) and [`leaderboard/results/README.md`](leaderboard/results/README.md).
 

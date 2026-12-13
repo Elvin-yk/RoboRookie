@@ -875,7 +875,7 @@ def test_official_eval_seeds_consistent_with_leaderboard():
     readme_txt = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert readme_md in readme_txt
     assert "### Main Leaderboard — Standard (Pure RGB)" in readme_md
-    assert "### Diagnostic Tracks — Success Rate (SR) Overview" in readme_md
+    assert "### Diagnostic Tracks — SR / Completion Overview" in readme_md
     assert "| Open |" in readme_md
     assert "| Tokens (In / Out) |" in readme_md
     assert "| Est. Cost |" in readme_md
@@ -897,7 +897,7 @@ def test_official_eval_seeds_consistent_with_leaderboard():
 
     full_md = sl.render_full_leaderboard_markdown(lb)
     for heading in (
-        "### Overview — Success Rate (SR) Across All 3 Tracks",
+        "### Overview — SR / Completion Across All 3 Tracks",
         "### Track 1: Standard (Pure RGB — Main Leaderboard)",
         "### Track 2: +3D Tools",
         "### Track 3: Known K + GT Pose",
