@@ -876,11 +876,23 @@ def test_official_eval_seeds_consistent_with_leaderboard():
     assert readme_md in readme_txt
     assert "### Main Leaderboard — Standard (Pure RGB)" in readme_md
     assert "### Diagnostic Tracks — Success Rate (SR) Overview" in readme_md
+    assert "| Open |" in readme_md
+    assert "| Tokens (In / Out) |" in readme_md
+    assert "| Est. Cost |" in readme_md
     assert "| Known K |" not in readme_md
     assert "| Status |" not in readme_md
     assert "| Type |" not in readme_md
     assert "Claude Opus 5.5" not in readme_md
     assert "Kimi" not in readme_md and "Grok" not in readme_md
+
+    for track_id in VALID_TRACKS:
+        for e in lb["tracks"][track_id]["entries"]:
+            assert isinstance(e.get("open"), bool)
+            if e.get("status") == "verified":
+                m = e["metrics"]
+                assert m.get("total_prompt_tokens", 0) > 0
+                assert m.get("total_completion_tokens", 0) > 0
+                assert m.get("est_total_cost_usd", 0) > 0
 
     full_md = sl.render_full_leaderboard_markdown(lb)
     for heading in (

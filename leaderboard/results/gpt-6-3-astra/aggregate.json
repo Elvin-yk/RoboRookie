@@ -2,6 +2,7 @@
   "slug": "gpt-6-3-astra",
   "model": "GPT-6.3 Astra",
   "organization": "OpenAI",
+  "open": false,
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "standard",
@@ -19,7 +20,12 @@
     "avg_t_wall_s": 2563.38,
     "avg_post_clear_sim_s": 68.95,
     "avg_spill_pct": 0.79,
-    "avg_cost_usd": null
+    "avg_cost_usd": null,
+    "token_episodes": 60,
+    "total_prompt_tokens": 614471598,
+    "total_cached_tokens": 602487424,
+    "total_completion_tokens": 630203,
+    "est_total_cost_usd": 362.08
   },
   "per_task": {
     "cabinet_gold": 100.0,

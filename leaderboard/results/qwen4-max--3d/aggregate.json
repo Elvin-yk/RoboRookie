@@ -2,6 +2,7 @@
   "slug": "qwen4-max",
   "model": "Qwen4-Max",
   "organization": "Alibaba Qwen",
+  "open": false,
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "depth_3d",
@@ -19,7 +20,12 @@
     "avg_t_wall_s": 3095.82,
     "avg_post_clear_sim_s": 214.24,
     "avg_spill_pct": 0.1,
-    "avg_cost_usd": null
+    "avg_cost_usd": null,
+    "token_episodes": 60,
+    "total_prompt_tokens": 1429772174,
+    "total_cached_tokens": 1374355200,
+    "total_completion_tokens": 8126520,
+    "est_total_cost_usd": 222.77
   },
   "per_task": {
     "cabinet_gold": 8.3,

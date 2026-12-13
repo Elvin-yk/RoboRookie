@@ -2,6 +2,7 @@
   "slug": "deepseek-v4-1-flash",
   "model": "DeepSeek-V4.1-Flash",
   "organization": "DeepSeek",
+  "open": true,
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "standard",
@@ -19,7 +20,12 @@
     "avg_t_wall_s": 2743.91,
     "avg_post_clear_sim_s": 170.47,
     "avg_spill_pct": 0.43,
-    "avg_cost_usd": null
+    "avg_cost_usd": null,
+    "token_episodes": 60,
+    "total_prompt_tokens": 1919804063,
+    "total_cached_tokens": 1882157952,
+    "total_completion_tokens": 11886952,
+    "est_total_cost_usd": 36.85
   },
   "per_task": {
     "cabinet_gold": 16.7,

@@ -59,14 +59,16 @@ Most manipulation benchmarks evaluate action execution on tidy tables with known
 
 _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic control · Autonomous done()_
 
-| # | Model | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop |
+| # | Model | Open | SR | Time-Weighted SR | Completion | Tokens (In / Out) | Est. Cost |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | GPT-6.3 Astra | 68.3% | 0.222 | 67.5% | 15.0% | 16.7% | 93.3% |
-| 2 | GPT-6.2 Astra | 51.7% | 0.165 | 61.3% | 18.3% | 30.0% | 60.0% |
-| 3 | Gemini 4 Neon | 38.3% | 0.105 | 46.0% | 28.3% | 33.3% | 100.0% |
-| 4 | DeepSeek-V4.1-Flash | 21.7% | 0.067 | 1.2% | 60.0% | 18.3% | 86.7% |
-| 5 | Qwen4-Max | 16.7% | 0.039 | 0.4% | 23.3% | 60.0% | 66.7% |
-| 6 | Qwen4-35B-A3B | 3.3% | 0.007 | 2.0% | 20.0% | 76.7% | 13.3% |
+| 1 | GPT-6.3 Astra | No | 68.3% | 0.222 | 67.5% | 614M / 0.63M | ~$362 |
+| 2 | GPT-6.2 Astra | No | 51.7% | 0.165 | 61.3% | 817M / 0.82M* | ~$478* |
+| 3 | Gemini 4 Neon | No | 38.3% | 0.105 | 46.0% | 1,185M / 4.17M | ~$339 |
+| 4 | DeepSeek-V4.1-Flash | Yes | 21.7% | 0.067 | 1.2% | 1,920M / 11.9M | ~$37 |
+| 5 | Qwen4-Max | No | 16.7% | 0.039 | 0.4% | 1,377M / 7.11M | ~$185 |
+| 6 | Qwen4-35B-A3B | Yes | 3.3% | 0.007 | 2.0% | 3,825M / 13.5M | ~$18† |
+
+> _Tokens and Est. Cost are 60-episode totals estimated from recorded prompt/cached/output tokens at published standard API rates (2026-12-12). `*` GPT-6.2 Astra logged tokens on 59/60 episodes (scaled to 60). `†` Qwen4-35B-A3B was run self-hosted on local GPUs; USD cost is estimated at Alibaba Cloud Model Studio API rates for comparison._
 
 ### Diagnostic Tracks — Success Rate (SR) Overview
 
@@ -77,9 +79,9 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 | GPT-6.3 Astra | `68.3%` | — | — |
 | GPT-6.2 Astra | `51.7%` | `60.0%` | `85.0%` |
 | Gemini 4 Neon | `38.3%` | `56.7%` | `75.0%` |
+| DeepSeek-V4.1-Flash | `21.7%` | `20.0%` | `30.0%` |
 | Qwen4-Max | `16.7%` | `20.0%` | `33.3%` |
 | Qwen4-35B-A3B | `3.3%` | `23.3%` | `28.3%` |
-| DeepSeek-V4.1-Flash | `21.7%` | `20.0%` | `30.0%` |
 
 Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json) and [`leaderboard/results/README.md`](leaderboard/results/README.md).
 

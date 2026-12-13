@@ -2,6 +2,7 @@
   "slug": "gemini-4-neon",
   "model": "Gemini 4 Neon",
   "organization": "Google DeepMind",
+  "open": false,
   "harness": "roborookie-nanobot + agy-cli",
   "action_mode": "ee_pose",
   "track": "standard",
@@ -19,7 +20,12 @@
     "avg_t_wall_s": 3265.63,
     "avg_post_clear_sim_s": 103.23,
     "avg_spill_pct": 0.26,
-    "avg_cost_usd": null
+    "avg_cost_usd": null,
+    "token_episodes": 60,
+    "total_prompt_tokens": 1184933354,
+    "total_cached_tokens": 1150391885,
+    "total_completion_tokens": 4167269,
+    "est_total_cost_usd": 338.69
   },
   "per_task": {
     "cabinet_gold": 33.3,

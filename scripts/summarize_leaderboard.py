@@ -56,6 +56,8 @@ def aggregate_summaries(
     *,
     model_id: str,
     organization: str = "",
+    open_weights: bool | None = None,
+    self_hosted: bool = False,
     harness: str = "roborookie-nanobot",
     action_mode: str = "ee_pose",
     track: str = "standard",
@@ -139,11 +141,27 @@ def aggregate_summaries(
         for s in summaries
         if isinstance(s.get("agent"), dict) and s["agent"].get("cost_usd") is not None
     ]
+    prompt_tokens = [
+        int(float(s["agent"]["prompt_tokens"]))
+        for s in summaries
+        if isinstance(s.get("agent"), dict) and s["agent"].get("prompt_tokens") is not None
+    ]
+    cached_tokens = [
+        int(float(s["agent"].get("cached_tokens") or 0))
+        for s in summaries
+        if isinstance(s.get("agent"), dict) and s["agent"].get("prompt_tokens") is not None
+    ]
+    completion_tokens = [
+        int(float(s["agent"].get("completion_tokens") or 0))
+        for s in summaries
+        if isinstance(s.get("agent"), dict) and s["agent"].get("prompt_tokens") is not None
+    ]
 
-    return {
+    entry: dict[str, Any] = {
         "slug": slug or _slugify(model_id),
         "model": model_id,
         "organization": organization,
+        "open": open_weights,
         "harness": harness,
         "action_mode": action_mode,
         "track": canonical_track,
@@ -162,16 +180,77 @@ def aggregate_summaries(
             "avg_post_clear_sim_s": _mean(post_clear_times),
             "avg_spill_pct": _mean(spills),
             "avg_cost_usd": _mean(costs),
+            "token_episodes": len(prompt_tokens) if prompt_tokens else None,
+            "total_prompt_tokens": sum(prompt_tokens) if prompt_tokens else None,
+            "total_cached_tokens": sum(cached_tokens) if prompt_tokens else None,
+            "total_completion_tokens": sum(completion_tokens) if prompt_tokens else None,
+            "est_total_cost_usd": round(sum(costs) * n / len(costs), 2) if costs else None,
         },
         "per_task": per_task,
         "notes": notes,
     }
+    if self_hosted:
+        entry["self_hosted"] = True
+    return entry
 
 
 def _fmt_metric(v: Any, suffix: str = "", digits: int = 1) -> str:
     if v is None:
         return "—"
     return f"{v:.{digits}f}{suffix}" if isinstance(v, (int, float)) else str(v)
+
+
+def _fmt_open(v: Any) -> str:
+    if v is True:
+        return "Yes"
+    if v is False:
+        return "No"
+    return "—"
+
+
+def _is_token_scaled(entry: dict[str, Any]) -> bool:
+    m = entry.get("metrics") or {}
+    tok_eps = m.get("token_episodes")
+    eps = entry.get("episodes")
+    return isinstance(tok_eps, int) and isinstance(eps, int) and 0 < tok_eps < eps
+
+
+def _fmt_millions(val: float, *, compact_int: bool) -> str:
+    m_val = val / 1e6
+    if compact_int and m_val >= 10.0:
+        return f"{m_val:,.0f}M"
+    if m_val >= 100.0:
+        return f"{m_val:,.0f}M"
+    if m_val >= 10.0:
+        return f"{m_val:.1f}M"
+    return f"{m_val:.2f}M"
+
+
+def _fmt_tokens_in_out(entry: dict[str, Any]) -> str:
+    m = entry.get("metrics") or {}
+    in_tok = m.get("total_prompt_tokens")
+    out_tok = m.get("total_completion_tokens")
+    if in_tok is None or out_tok is None:
+        return "—"
+    scaled = _is_token_scaled(entry)
+    factor = (entry["episodes"] / m["token_episodes"]) if scaled else 1.0
+    in_s = _fmt_millions(float(in_tok) * factor, compact_int=True)
+    out_s = _fmt_millions(float(out_tok) * factor, compact_int=False)
+    return f"{in_s} / {out_s}{'*' if scaled else ''}"
+
+
+def _fmt_est_cost(entry: dict[str, Any]) -> str:
+    m = entry.get("metrics") or {}
+    cost = m.get("est_total_cost_usd")
+    if cost is None and m.get("avg_cost_usd") is not None and entry.get("episodes"):
+        cost = float(m["avg_cost_usd"]) * int(entry["episodes"])
+    if cost is None:
+        return "—"
+    suffix = ("*" if _is_token_scaled(entry) else "") + ("†" if entry.get("self_hosted") else "")
+    cost_f = float(cost)
+    if cost_f >= 1.0:
+        return f"~${cost_f:,.0f}{suffix}"
+    return f"~${cost_f:.2f}{suffix}"
 
 
 def _sorted_track_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -189,9 +268,9 @@ def _sorted_track_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]
 def render_overview_markdown_table(leaderboard: dict[str, Any]) -> str:
     """Render the 6-model x 3-track SR comparison overview table."""
     tracks = leaderboard.get("tracks") or {}
-    std_entries = (tracks.get("standard") or {}).get("entries") or []
+    std_entries = _sorted_track_entries((tracks.get("standard") or {}).get("entries") or [])
 
-    # Preserve canonical model order from standard, adding any extra slugs discovered in other tracks.
+    # Preserve standard leaderboard rank order, adding any extra slugs discovered in other tracks.
     model_meta: list[tuple[str, str]] = []
     seen_slugs: set[str] = set()
     for e in std_entries:
@@ -231,6 +310,7 @@ def render_markdown_table(
     *,
     include_per_task: bool | None = None,
     include_status: bool = True,
+    compact_readme: bool = False,
 ) -> str:
     """Render a clean GitHub-Flavored Markdown table for a given leaderboard track."""
     track_id = normalize_track(track)
@@ -238,8 +318,12 @@ def render_markdown_table(
     entries = _sorted_track_entries(t_obj.get("entries", []))
     show_per_task = (track_id == "standard") if include_per_task is None else bool(include_per_task)
 
-    header = "| # | Model | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop |"
-    align = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
+    if compact_readme:
+        header = "| # | Model | Open | SR | Time-Weighted SR | Completion | Tokens (In / Out) | Est. Cost |"
+        align = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
+    else:
+        header = "| # | Model | Open | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop | Tokens (In / Out) | Est. Cost |"
+        align = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
     if include_status:
         header += " Status |"
         align += " :---: |"
@@ -248,12 +332,21 @@ def render_markdown_table(
         m = e["metrics"]
         star = "*" if e.get("deviation") else ""
         rank = str(idx) if m.get("sr") is not None else "—"
-        row = (
-            f"| {rank} | {e['model']}{star} "
-            f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('time_weighted_sr'), '', 3)} "
-            f"| {_fmt_metric(m.get('completion_rate'), '%')} | {_fmt_metric(m.get('false_done'), '%')} "
-            f"| {_fmt_metric(m.get('fail'), '%')} | {_fmt_metric(m.get('empty_stop'), '%')} |"
-        )
+        if compact_readme:
+            row = (
+                f"| {rank} | {e['model']}{star} | {_fmt_open(e.get('open'))} "
+                f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('time_weighted_sr'), '', 3)} "
+                f"| {_fmt_metric(m.get('completion_rate'), '%')} "
+                f"| {_fmt_tokens_in_out(e)} | {_fmt_est_cost(e)} |"
+            )
+        else:
+            row = (
+                f"| {rank} | {e['model']}{star} | {_fmt_open(e.get('open'))} "
+                f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('time_weighted_sr'), '', 3)} "
+                f"| {_fmt_metric(m.get('completion_rate'), '%')} | {_fmt_metric(m.get('false_done'), '%')} "
+                f"| {_fmt_metric(m.get('fail'), '%')} | {_fmt_metric(m.get('empty_stop'), '%')} "
+                f"| {_fmt_tokens_in_out(e)} | {_fmt_est_cost(e)} |"
+            )
         if include_status:
             row += f" `{e.get('status', 'scheduled')}` |"
         lines.append(row)
@@ -281,15 +374,44 @@ def render_markdown_table(
 def render_readme_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
     """Render the concise 2-table README Leaderboard section (Main Standard table + 3-track SR overview)."""
     tracks = leaderboard.get("tracks") or {}
-    std_subtitle = str((tracks.get("standard") or {}).get("subtitle") or "").strip()
+    std_track = tracks.get("standard") or {}
+    std_subtitle = str(std_track.get("subtitle") or "").strip()
+    std_entries = _sorted_track_entries(std_track.get("entries") or [])
+
     blocks: list[str] = [
         "### Main Leaderboard — Standard (Pure RGB)",
         "",
     ]
     if std_subtitle:
         blocks.extend([f"_{std_subtitle}_", ""])
+    blocks.append(
+        render_markdown_table(
+            leaderboard,
+            track="standard",
+            include_per_task=False,
+            include_status=False,
+            compact_readme=True,
+        )
+    )
+
+    notes: list[str] = [
+        "Tokens and Est. Cost are 60-episode totals estimated from recorded prompt/cached/output tokens at published standard API rates (2026-12-12)."
+    ]
+    scaled_models = [e for e in std_entries if _is_token_scaled(e)]
+    if scaled_models:
+        parts = [
+            f"{e['model']} logged tokens on {(e.get('metrics') or {}).get('token_episodes')}/{e.get('episodes')} episodes (scaled to {e.get('episodes')})"
+            for e in scaled_models
+        ]
+        notes.append("`*` " + "; ".join(parts) + ".")
+    self_hosted_models = [e["model"] for e in std_entries if e.get("self_hosted")]
+    if self_hosted_models:
+        names = ", ".join(self_hosted_models)
+        notes.append(f"`†` {names} was run self-hosted on local GPUs; USD cost is estimated at Alibaba Cloud Model Studio API rates for comparison.")
+
     blocks.extend([
-        render_markdown_table(leaderboard, track="standard", include_per_task=False, include_status=False),
+        "",
+        "> _" + " ".join(notes) + "_",
         "",
         "### Diagnostic Tracks — Success Rate (SR) Overview",
         "",

@@ -2,6 +2,8 @@
   "slug": "qwen4-35b-a3b",
   "model": "Qwen4-35B-A3B",
   "organization": "Alibaba Qwen",
+  "open": true,
+  "self_hosted": true,
   "harness": "roborookie-nanobot",
   "action_mode": "ee_pose",
   "track": "standard",
@@ -19,7 +21,12 @@
     "avg_t_wall_s": 4277.07,
     "avg_post_clear_sim_s": 264.14,
     "avg_spill_pct": 0.1,
-    "avg_cost_usd": null
+    "avg_cost_usd": null,
+    "token_episodes": 60,
+    "total_prompt_tokens": 3824649809,
+    "total_cached_tokens": 3801442102,
+    "total_completion_tokens": 13515284,
+    "est_total_cost_usd": 17.66
   },
   "per_task": {
     "cabinet_gold": 8.3,
