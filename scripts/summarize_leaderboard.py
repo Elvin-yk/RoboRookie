@@ -317,10 +317,10 @@ def render_markdown_table(
     show_per_task = (track_id == "standard") if include_per_task is None else bool(include_per_task)
 
     if compact_readme:
-        header = "| # | Model | Open | SR | Time-Weighted SR | Completion | Tokens (In / Out) | Est. Cost |"
+        header = "| # | Model | Open | SR | Completion | Time-Weighted SR | Tokens (In / Out) | Est. Cost |"
         align = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
     else:
-        header = "| # | Model | Open | SR | Time-Weighted SR | Completion | False Done | Fail | K=0 Empty Stop | Tokens (In / Out) | Est. Cost |"
+        header = "| # | Model | Open | SR | Completion | Time-Weighted SR | False Done | Fail | K=0 Empty Stop | Tokens (In / Out) | Est. Cost |"
         align = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
     if include_status:
         header += " Status |"
@@ -333,15 +333,15 @@ def render_markdown_table(
         if compact_readme:
             row = (
                 f"| {rank} | {e['model']}{star} | {_fmt_open(e.get('open'))} "
-                f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('time_weighted_sr'), '', 3)} "
-                f"| {_fmt_metric(m.get('completion_rate'), '%')} "
+                f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('completion_rate'), '%')} "
+                f"| {_fmt_metric(m.get('time_weighted_sr'), '', 3)} "
                 f"| {_fmt_tokens_in_out(e)} | {_fmt_est_cost(e)} |"
             )
         else:
             row = (
                 f"| {rank} | {e['model']}{star} | {_fmt_open(e.get('open'))} "
-                f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('time_weighted_sr'), '', 3)} "
-                f"| {_fmt_metric(m.get('completion_rate'), '%')} | {_fmt_metric(m.get('false_done'), '%')} "
+                f"| {_fmt_metric(m.get('sr'), '%')} | {_fmt_metric(m.get('completion_rate'), '%')} "
+                f"| {_fmt_metric(m.get('time_weighted_sr'), '', 3)} | {_fmt_metric(m.get('false_done'), '%')} "
                 f"| {_fmt_metric(m.get('fail'), '%')} | {_fmt_metric(m.get('empty_stop'), '%')} "
                 f"| {_fmt_tokens_in_out(e)} | {_fmt_est_cost(e)} |"
             )
@@ -374,7 +374,6 @@ def render_readme_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
     tracks = leaderboard.get("tracks") or {}
     std_track = tracks.get("standard") or {}
     std_subtitle = str(std_track.get("subtitle") or "").strip()
-    std_entries = _sorted_track_entries(std_track.get("entries") or [])
 
     blocks: list[str] = [
         "### Main Leaderboard — Standard (Pure RGB)",
@@ -392,10 +391,16 @@ def render_readme_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
         )
     )
 
-    main_note = "60-episode totals; Est. Cost uses standard API pricing incl. prompt caching."
+    main_note = (
+        "Metrics across 60 episodes (`5 tasks × 4 seeds × 3 repeats`): **Open** = open-weight model; "
+        "**SR** = full task success with autonomous `done()`; "
+        "**Completion** = average share of hidden targets retrieved on non-empty (`K > 0`) episodes; "
+        "**Time-Weighted SR** = `1 / (1 + T_sim / 60)` on successful episodes (`0` on failure), rewarding faster completion; "
+        "**Tokens (In / Out)** and **Est. Cost** = 60-episode totals using standard API pricing incl. prompt caching."
+    )
 
     diag_note = (
-        "Same 60 episodes and robot control across tracks: `Standard (RGB)` uses raw images only, "
+        "Same 60 episodes and robot control across tracks (values report SR): `Standard (RGB)` uses raw images only, "
         "`+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals "
         "target counts and exact object poses (`—`: not yet evaluated)."
     )

@@ -59,16 +59,16 @@ Most manipulation benchmarks evaluate action execution on tidy tables with known
 
 _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic control · Autonomous done()_
 
-| # | Model | Open | SR | Time-Weighted SR | Completion | Tokens (In / Out) | Est. Cost |
+| # | Model | Open | SR | Completion | Time-Weighted SR | Tokens (In / Out) | Est. Cost |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | GPT-6.3 Astra | No | 68.3% | 0.222 | 67.5% | 614M / 0.63M | ~$362 |
-| 2 | GPT-6.2 Astra | No | 51.7% | 0.165 | 61.3% | 901M / 0.82M | ~$513 |
-| 3 | Gemini 4 Neon | No | 38.3% | 0.105 | 46.0% | 1,185M / 4.17M | ~$339 |
-| 4 | DeepSeek-V4.1-Flash | Yes | 21.7% | 0.067 | 1.2% | 1,920M / 11.9M | ~$37 |
-| 5 | Qwen4-Max | No | 16.7% | 0.039 | 0.4% | 1,377M / 7.11M | ~$185 |
-| 6 | Qwen4-35B-A3B | Yes | 3.3% | 0.007 | 2.0% | 3,825M / 13.5M | ~$18 |
+| 1 | GPT-6.3 Astra | No | 68.3% | 67.5% | 0.222 | 614M / 0.63M | ~$362 |
+| 2 | GPT-6.2 Astra | No | 51.7% | 61.3% | 0.165 | 901M / 0.82M | ~$513 |
+| 3 | Gemini 4 Neon | No | 38.3% | 46.0% | 0.105 | 1,185M / 4.17M | ~$339 |
+| 4 | DeepSeek-V4.1-Flash | Yes | 21.7% | 1.2% | 0.067 | 1,920M / 11.9M | ~$37 |
+| 5 | Qwen4-Max | No | 16.7% | 0.4% | 0.039 | 1,377M / 7.11M | ~$185 |
+| 6 | Qwen4-35B-A3B | Yes | 3.3% | 2.0% | 0.007 | 3,825M / 13.5M | ~$18 |
 
-> _60-episode totals; Est. Cost uses standard API pricing incl. prompt caching._
+> _Metrics across 60 episodes (`5 tasks × 4 seeds × 3 repeats`): **Open** = open-weight model; **SR** = full task success with autonomous `done()`; **Completion** = average share of hidden targets retrieved on non-empty (`K > 0`) episodes; **Time-Weighted SR** = `1 / (1 + T_sim / 60)` on successful episodes (`0` on failure), rewarding faster completion; **Tokens (In / Out)** and **Est. Cost** = 60-episode totals using standard API pricing incl. prompt caching._
 
 ### Diagnostic Tracks — Success Rate (SR) Overview
 
@@ -83,7 +83,7 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 | Qwen4-Max | `16.7%` | `20.0%` | `33.3%` |
 | Qwen4-35B-A3B | `3.3%` | `23.3%` | `28.3%` |
 
-> _Same 60 episodes and robot control across tracks: `Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)._
+> _Same 60 episodes and robot control across tracks (values report SR): `Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)._
 
 Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json) and [`leaderboard/results/README.md`](leaderboard/results/README.md).
 
