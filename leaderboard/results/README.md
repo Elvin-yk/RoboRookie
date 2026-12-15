@@ -39,6 +39,7 @@ Follow https://github.com/Elvin-yk/RoboRookie/blob/main/leaderboard/results/READ
 | Model | Track | Directory | Harness | Status | Per-Episode Table | Raw CSV | Deployment / Reproducibility |
 |---|---|---|---|---|---|---|---|
 | GPT-6.3 Astra | `standard` | `gpt-6-3-astra` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](gpt-6-3-astra/episodes.md) | [`episodes.csv`](gpt-6-3-astra/episodes.csv) | [`DEPLOYMENT.md`](gpt-6-3-astra/DEPLOYMENT.md) |
+| GPT-6.3 Astra | `depth_3d` | `gpt-6-3-astra--3d` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](gpt-6-3-astra--3d/episodes.md) | [`episodes.csv`](gpt-6-3-astra--3d/episodes.csv) | [`DEPLOYMENT.md`](gpt-6-3-astra--3d/DEPLOYMENT.md) |
 | GPT-6.2 Astra | `standard` | `gpt-6-2-astra` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](gpt-6-2-astra/episodes.md) | [`episodes.csv`](gpt-6-2-astra/episodes.csv) | [`DEPLOYMENT.md`](gpt-6-2-astra/DEPLOYMENT.md) |
 | GPT-6.2 Astra | `depth_3d` | `gpt-6-2-astra--3d` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](gpt-6-2-astra--3d/episodes.md) | [`episodes.csv`](gpt-6-2-astra--3d/episodes.csv) | [`DEPLOYMENT.md`](gpt-6-2-astra--3d/DEPLOYMENT.md) |
 | GPT-6.2 Astra | `privileged` | `gpt-6-2-astra--privileged` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](gpt-6-2-astra--privileged/episodes.md) | [`episodes.csv`](gpt-6-2-astra--privileged/episodes.csv) | [`DEPLOYMENT.md`](gpt-6-2-astra--privileged/DEPLOYMENT.md) |
