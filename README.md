@@ -76,7 +76,7 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 
 | Model | Standard (RGB) | +3D Tools | Known K + GT Pose |
 | :--- | :---: | :---: | :---: |
-| GPT-6.3 Astra | `68.3% / 67.5%` | — | — |
+| GPT-6.3 Astra | `68.3% / 67.5%` | `68.3% / 65.7%` | — |
 | GPT-6.2 Astra | `51.7% / 61.3%` | `60.0% / 63.4%` | `85.0% / 81.2%` |
 | Gemini 4 Neon | `38.3% / 46.0%` | `56.7% / 57.0%` | `75.0% / 76.7%` |
 | DeepSeek-V4.1-Flash | `21.7% / 1.2%` | `20.0% / 6.1%` | `30.0% / 20.6%` |

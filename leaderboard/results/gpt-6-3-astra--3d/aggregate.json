@@ -1,0 +1,38 @@
+{
+  "slug": "gpt-6-3-astra",
+  "model": "GPT-6.3 Astra",
+  "organization": "OpenAI",
+  "open": false,
+  "harness": "roborookie-nanobot",
+  "action_mode": "ee_pose",
+  "track": "depth_3d",
+  "status": "verified",
+  "deviation": false,
+  "episodes": 60,
+  "metrics": {
+    "sr": 68.3,
+    "time_weighted_sr": 0.236,
+    "completion_rate": 65.7,
+    "false_done": 21.7,
+    "fail": 10.0,
+    "empty_stop": 100.0,
+    "avg_t_sim_s": 129.03,
+    "avg_t_wall_s": 1772.36,
+    "avg_post_clear_sim_s": 64.5,
+    "avg_spill_pct": 0.83,
+    "avg_cost_usd": null,
+    "token_episodes": 60,
+    "total_prompt_tokens": 444579777,
+    "total_cached_tokens": 434208226,
+    "total_completion_tokens": 588976,
+    "est_total_cost_usd": 280.21
+  },
+  "per_task": {
+    "cabinet_gold": 100.0,
+    "cat_litter": 25.0,
+    "foam_parcel": 100.0,
+    "valet_tokens": 91.7,
+    "fruit_basket": 25.0
+  },
+  "notes": ""
+}
