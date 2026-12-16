@@ -56,6 +56,7 @@ Follow https://github.com/Elvin-yk/RoboRookie/blob/main/leaderboard/results/READ
 | DeepSeek-V4.1-Flash | `standard` | `deepseek-v4-1-flash` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](deepseek-v4-1-flash/episodes.md) | [`episodes.csv`](deepseek-v4-1-flash/episodes.csv) | [`DEPLOYMENT.md`](deepseek-v4-1-flash/DEPLOYMENT.md) |
 | DeepSeek-V4.1-Flash | `depth_3d` | `deepseek-v4-1-flash--3d` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](deepseek-v4-1-flash--3d/episodes.md) | [`episodes.csv`](deepseek-v4-1-flash--3d/episodes.csv) | [`DEPLOYMENT.md`](deepseek-v4-1-flash--3d/DEPLOYMENT.md) |
 | DeepSeek-V4.1-Flash | `privileged` | `deepseek-v4-1-flash--privileged` | `roborookie-nanobot` | Completed (60/60 trials) | [`episodes.md`](deepseek-v4-1-flash--privileged/episodes.md) | [`episodes.csv`](deepseek-v4-1-flash--privileged/episodes.csv) | [`DEPLOYMENT.md`](deepseek-v4-1-flash--privileged/DEPLOYMENT.md) |
+| Claude Opus 5.5 | `standard` | `claude-opus-5-5` | `claude-code + agy-cli` | In Progress (36/60 trials) | [`episodes.md`](claude-opus-5-5/episodes.md) | [`episodes.csv`](claude-opus-5-5/episodes.csv) | [`DEPLOYMENT.md`](claude-opus-5-5/DEPLOYMENT.md) |
 
 ---
 

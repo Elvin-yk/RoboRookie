@@ -1,0 +1,38 @@
+{
+  "slug": "claude-opus-5-5",
+  "model": "Claude Opus 5.5",
+  "organization": "Anthropic",
+  "open": false,
+  "harness": "claude-code + agy-cli",
+  "action_mode": "ee_pose",
+  "track": "standard",
+  "status": "in_progress",
+  "deviation": false,
+  "episodes": 36,
+  "metrics": {
+    "sr": 30.6,
+    "time_weighted_sr": 0.083,
+    "completion_rate": 36.7,
+    "false_done": 30.6,
+    "fail": 38.9,
+    "empty_stop": 88.9,
+    "avg_t_sim_s": 229.62,
+    "avg_t_wall_s": 2284.44,
+    "avg_post_clear_sim_s": 128.03,
+    "avg_spill_pct": 0.09,
+    "avg_cost_usd": null,
+    "token_episodes": 36,
+    "total_prompt_tokens": 861589789,
+    "total_cached_tokens": 852905478,
+    "total_completion_tokens": 3055272,
+    "est_total_cost_usd": null
+  },
+  "per_task": {
+    "cabinet_gold": 40.0,
+    "cat_litter": 25.0,
+    "foam_parcel": 37.5,
+    "valet_tokens": 66.7,
+    "fruit_basket": 0.0
+  },
+  "notes": "In-progress partial evaluation (36/60 episodes completed: 31 via claude-code, 5 via agy-cli; 24 remaining slots marked PENDING in episodes.csv/episodes.md)."
+}
