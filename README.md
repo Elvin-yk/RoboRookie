@@ -24,6 +24,7 @@
 
 ## News
 
+- **[2026-12-15]** Completed full 3-track (`180`-episode) evaluation for **GPT-6.3 Astra** — ranking **#1 on the Standard Pure-RGB Leaderboard** (`68.3%` SR / `67.5%` Completion, `+16.6 pp` over GPT-6.2 Astra), along with `+3D Tools` (`68.3%` SR / `65.7%` Completion) and `Known K + GT Pose` (`80.0%` SR / `87.3%` Completion) diagnostic tracks; all per-episode traces and RGB frames are archived in [`leaderboard/results/`](leaderboard/results/README.md).
 - **[2026-12-12]** We officially release **RoboRookie** — code, `877 MB` manifest-verified OpenUSD + `ARX X5` assets ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)), containerized Harbor evaluation harness, Meta Quest 3S 6-DoF VR teleoperation, and the initial Frontier Agent Leaderboard.
 
 ---
