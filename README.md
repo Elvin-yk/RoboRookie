@@ -17,6 +17,12 @@
   <a href="LICENSE"><img alt="License MIT" src="docs/images/badges/license.svg" height="20"/></a>
 </p>
 
+<p>
+  <a href="#community">Community</a>:
+  <a href="https://discord.gg/HtehMmtmd">Discord</a> ·
+  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">Feishu (飞书)</a>
+</p>
+
 <img src="docs/images/roborookie_intro.webp" alt="RoboRookie Overview: Hidden-State Search Tasks and Agent-First Evaluation" width="100%"/>
 
 </div>
@@ -206,6 +212,35 @@ If you find RoboRookie useful in your research, please cite our [paper](https://
   url={https://arxiv.org/abs/2612.26252}
 }
 ```
+
+---
+
+## Community
+
+Join our community groups to discuss evaluations, submit new models, share VR teleoperation demos, or ask setup questions (links and QR codes below are permanent):
+
+<table>
+  <tr>
+    <td align="center" width="240">
+      <a href="https://discord.gg/HtehMmtmd">
+        <img src="docs/images/qr_discord.png" alt="RoboRookie Discord Server QR Code" width="180"/>
+      </a>
+      <br/>
+      <strong>Discord</strong>
+      <br/>
+      <a href="https://discord.gg/HtehMmtmd">Join Discord Server</a>
+    </td>
+    <td align="center" width="240">
+      <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">
+        <img src="docs/images/qr_feishu.png" alt="RoboRookie Feishu Group QR Code" width="180"/>
+      </a>
+      <br/>
+      <strong>Feishu (飞书)</strong>
+      <br/>
+      <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">Join Feishu Group</a>
+    </td>
+  </tr>
+</table>
 
 ---
 

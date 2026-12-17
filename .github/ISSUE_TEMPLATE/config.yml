@@ -3,6 +3,12 @@ contact_links:
   - name: RoboRookie Paper (arXiv:2612.26252)
     url: https://arxiv.org/abs/2612.26252
     about: Read the technical report introducing RoboRookie and the full 3-track evaluation results.
+  - name: Join Discord Community
+    url: https://discord.gg/HtehMmtmd
+    about: Ask setup questions, discuss benchmark evaluations, and share results on Discord.
+  - name: Join Feishu Group (飞书交流群)
+    url: https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&qr_code=true
+    about: Join the RoboRookie Feishu discussion group.
   - name: Submit to the Leaderboard (via Pull Request)
     url: https://github.com/Elvin-yk/RoboRookie#leaderboard
     about: Instructions for submitting a model or custom harness to the maintainer-verified leaderboard via PR.
