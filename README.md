@@ -22,7 +22,7 @@
   <a href="https://discord.gg/HtehMmtmd">Discord</a> ·
   <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">Feishu (飞书)</a> ·
   <a href="#community">WeChat (微信)</a> ·
-  <a href="#community">Xiaohongshu (小红书)</a>
+  <a href="#community">RedNote (小红书)</a>
 </p>
 
 <img src="docs/images/roborookie_intro.webp" alt="RoboRookie Overview: Hidden-State Search Tasks and Agent-First Evaluation" width="100%"/>
@@ -239,8 +239,8 @@ Join our community groups to discuss evaluations, submit new models, share VR te
       </a>
     </td>
     <td align="center" width="25%">
-      <a href="docs/images/qr_xiaohongshu.png">
-        <img src="docs/images/qr_xiaohongshu.png" alt="RoboRookie Xiaohongshu Group QR Code" width="160" height="160"/>
+      <a href="docs/images/qr_rednote.png">
+        <img src="docs/images/qr_rednote.png" alt="RoboRookie RedNote (Xiaohongshu) Group QR Code" width="160" height="160"/>
       </a>
     </td>
   </tr>
@@ -261,7 +261,7 @@ Join our community groups to discuss evaluations, submit new models, share VR te
       <sub>Valid until 2026-12-24</sub>
     </td>
     <td align="center" valign="top">
-      <strong>Xiaohongshu (小红书)</strong><br/>
+      <strong>RedNote (小红书)</strong><br/>
       Scan to join<br/>
       <sub>Valid before 2027-01-14</sub>
     </td>
