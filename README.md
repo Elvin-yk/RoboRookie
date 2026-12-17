@@ -18,11 +18,10 @@
 </p>
 
 <p>
-  <a href="#community">Community</a>:
-  <a href="https://discord.gg/HtehMmtmd">Discord</a> ·
-  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">Feishu (飞书)</a> ·
-  <a href="#community">WeChat (微信)</a> ·
-  <a href="#community">RedNote (小红书)</a>
+  <a href="https://discord.gg/HtehMmtmd" title="Join Discord"><img alt="Discord" src="docs/images/badges/discord.svg" width="28" height="28"/></a>&nbsp;
+  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true" title="Join Feishu (飞书)"><img alt="Feishu (飞书)" src="docs/images/badges/feishu.svg" width="28" height="28"/></a>&nbsp;
+  <a href="#community" title="WeChat Group (微信群)"><img alt="WeChat (微信)" src="docs/images/badges/wechat.svg" width="28" height="28"/></a>&nbsp;
+  <a href="#community" title="RedNote Group (小红书)"><img alt="RedNote (小红书)" src="docs/images/badges/rednote.svg" width="28" height="28"/></a>
 </p>
 
 <img src="docs/images/roborookie_intro.webp" alt="RoboRookie Overview: Hidden-State Search Tasks and Agent-First Evaluation" width="100%"/>
