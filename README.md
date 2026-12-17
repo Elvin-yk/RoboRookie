@@ -223,48 +223,46 @@ Join our community groups to discuss evaluations, submit new models, share VR te
 
 <table>
   <tr>
-    <td align="center" width="200">
+    <td align="center" width="25%">
       <a href="https://discord.gg/HtehMmtmd">
-        <img src="docs/images/qr_discord.png" alt="RoboRookie Discord Server QR Code" width="160"/>
+        <img src="docs/images/qr_discord.png" alt="RoboRookie Discord Server QR Code" width="160" height="160"/>
       </a>
-      <br/>
-      <strong>Discord</strong>
-      <br/>
-      <a href="https://discord.gg/HtehMmtmd">Join Discord</a>
-      <br/>
-      <sub>Permanent</sub>
     </td>
-    <td align="center" width="200">
+    <td align="center" width="25%">
       <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">
-        <img src="docs/images/qr_feishu.png" alt="RoboRookie Feishu Group QR Code" width="160"/>
+        <img src="docs/images/qr_feishu.png" alt="RoboRookie Feishu Group QR Code" width="160" height="160"/>
       </a>
-      <br/>
-      <strong>Feishu (飞书)</strong>
-      <br/>
-      <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">Join Feishu</a>
-      <br/>
+    </td>
+    <td align="center" width="25%">
+      <a href="docs/images/qr_wechat.png">
+        <img src="docs/images/qr_wechat.png" alt="RoboRookie WeChat Group QR Code" width="160" height="160"/>
+      </a>
+    </td>
+    <td align="center" width="25%">
+      <a href="docs/images/qr_xiaohongshu.png">
+        <img src="docs/images/qr_xiaohongshu.png" alt="RoboRookie Xiaohongshu Group QR Code" width="160" height="160"/>
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <strong>Discord</strong><br/>
+      <a href="https://discord.gg/HtehMmtmd">Join Discord</a><br/>
       <sub>Permanent</sub>
     </td>
-    <td align="center" width="200">
-      <a href="docs/images/qr_wechat.png">
-        <img src="docs/images/qr_wechat.png" alt="RoboRookie WeChat Group QR Code" width="160"/>
-      </a>
-      <br/>
-      <strong>WeChat (微信)</strong>
-      <br/>
-      Scan with WeChat
-      <br/>
+    <td align="center" valign="top">
+      <strong>Feishu (飞书)</strong><br/>
+      <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=64dp129c-d85c-45df-846e-cd3317b35fc3&amp;qr_code=true">Join Feishu</a><br/>
+      <sub>Permanent</sub>
+    </td>
+    <td align="center" valign="top">
+      <strong>WeChat (微信)</strong><br/>
+      Scan to join<br/>
       <sub>Valid until 2026-12-24</sub>
     </td>
-    <td align="center" width="200">
-      <a href="docs/images/qr_xiaohongshu.png">
-        <img src="docs/images/qr_xiaohongshu.png" alt="RoboRookie Xiaohongshu Group QR Code" width="160"/>
-      </a>
-      <br/>
-      <strong>Xiaohongshu (小红书)</strong>
-      <br/>
-      Scan with Xiaohongshu
-      <br/>
+    <td align="center" valign="top">
+      <strong>Xiaohongshu (小红书)</strong><br/>
+      Scan to join<br/>
       <sub>Valid before 2027-01-14</sub>
     </td>
   </tr>
