@@ -408,8 +408,8 @@ def render_readme_leaderboard_markdown(leaderboard: dict[str, Any]) -> str:
 
     diag_note = (
         "Each cell shows `SR / Completion` across the same 60 episodes and robot control: "
-        "`Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), "
-        "and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)."
+        "`Standard (RGB)` (paper: *RGB*) uses raw images only, `+3D Tools` (paper: *RGB-D*) adds camera depth queries (`pixel_to_3d`), "
+        "and `Known K + GT Pose` (paper: *Oracle*) reveals target counts and exact object poses (`—`: not yet evaluated)."
     )
 
     blocks.extend([

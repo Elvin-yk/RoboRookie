@@ -1,8 +1,14 @@
 blank_issues_enabled: true
 contact_links:
+  - name: RoboRookie Paper (arXiv:2612.26252)
+    url: https://arxiv.org/abs/2612.26252
+    about: Read the technical report introducing RoboRookie and the full 3-track evaluation results.
   - name: Submit to the Leaderboard (via Pull Request)
     url: https://github.com/Elvin-yk/RoboRookie#leaderboard
     about: Instructions for submitting a model or custom harness to the maintainer-verified leaderboard via PR.
   - name: Hugging Face OpenUSD Assets
     url: https://huggingface.co/datasets/Elvinky/RoboRookie-Assets
     about: Download or inspect the photorealistic OpenUSD asset bundle.
+  - name: Hugging Face Evaluation Rollouts
+    url: https://huggingface.co/datasets/Elvinky/roborookie-eval-media
+    about: Browse per-episode CoT transcripts, ATIF trajectories, and RGB observation frames.

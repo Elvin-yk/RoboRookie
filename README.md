@@ -9,9 +9,10 @@
 <h3>RoboRookie: Benchmarking Embodied Manipulation in Realistic Hidden-State Search Tasks</h3>
 
 <p>
-  <a href="#citation"><img alt="arXiv Coming Soon" src="docs/images/badges/arxiv.svg" height="20"/></a>
+  <a href="https://arxiv.org/abs/2612.26252"><img alt="arXiv 2612.26252" src="docs/images/badges/arxiv.svg" height="20"/></a>
   <a href="https://huggingface.co/datasets/Elvinky/RoboRookie-Assets"><img alt="HF Assets 877 MB" src="docs/images/badges/hf-assets.svg" height="20"/></a>
-  <a href="#leaderboard"><img alt="Leaderboard" src="docs/images/badges/leaderboard.svg" height="20"/></a>
+  <a href="https://huggingface.co/datasets/Elvinky/roborookie-eval-media"><img alt="HF Rollouts Logs &amp; RGB" src="docs/images/badges/hf-rollouts.svg" height="20"/></a>
+  <a href="#leaderboard"><img alt="Leaderboard 3 Tracks" src="docs/images/badges/leaderboard.svg" height="20"/></a>
   <a href="#meta-quest-3s-vr-teleoperation"><img alt="Quest 3S VR" src="docs/images/badges/quest-vr.svg" height="20"/></a>
   <a href="LICENSE"><img alt="License MIT" src="docs/images/badges/license.svg" height="20"/></a>
 </p>
@@ -24,8 +25,9 @@
 
 ## News
 
+- **[2026-12-16]** We release the **[RoboRookie paper](https://arxiv.org/abs/2612.26252)** on arXiv.
 - **[2026-12-15]** Added full 3-track evaluation for **GPT-6.3 Astra** (`68.3%` Standard SR, #1 on the [Leaderboard](#leaderboard)).
-- **[2026-12-12]** We officially release **RoboRookie** — code, `877 MB` manifest-verified OpenUSD + `ARX X5` assets ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)), containerized Harbor evaluation harness, Meta Quest 3S 6-DoF VR teleoperation, and the initial Frontier Agent Leaderboard.
+- **[2026-12-12]** We officially release **RoboRookie** — code, `877 MB` manifest-verified OpenUSD + `ARX X5` assets ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)), containerized [Harbor evaluation harness](docs/HARBOR_EVAL.md), Meta Quest 3S 6-DoF VR teleoperation, and the initial Frontier Agent Leaderboard.
 
 ---
 
@@ -84,9 +86,9 @@ _Unknown K >= 0 (incl. empty episodes) · 3-camera pure RGB observe() · Atomic 
 | Qwen4-Max | `16.7% / 0.4%` | `20.0% / 9.0%` | `33.3% / 18.6%` |
 | Qwen4-35B-A3B | `3.3% / 2.0%` | `23.3% / 5.7%` | `28.3% / 22.2%` |
 
-> _Each cell shows `SR / Completion` across the same 60 episodes and robot control: `Standard (RGB)` uses raw images only, `+3D Tools` adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` reveals target counts and exact object poses (`—`: not yet evaluated)._
+> _Each cell shows `SR / Completion` across the same 60 episodes and robot control: `Standard (RGB)` (paper: *RGB*) uses raw images only, `+3D Tools` (paper: *RGB-D*) adds camera depth queries (`pixel_to_3d`), and `Known K + GT Pose` (paper: *Oracle*) reveals target counts and exact object poses (`—`: not yet evaluated)._
 
-Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json) and [`leaderboard/results/README.md`](leaderboard/results/README.md).
+Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcripts, ATIF trajectories, and RGB frames) are archived in [`leaderboard/leaderboard.json`](leaderboard/leaderboard.json), [`leaderboard/results/README.md`](leaderboard/results/README.md), and the public Hugging Face dataset [`Elvinky/roborookie-eval-media`](https://huggingface.co/datasets/Elvinky/roborookie-eval-media).
 
 **Submissions**: All official scores are verified by the RoboRookie maintainers via Pull Requests—open a PR adding `leaderboard/results/<results_dir>/` with `DEPLOYMENT.md` (see [`leaderboard/results/README.md`](leaderboard/results/README.md)) and share API credentials privately ([Contact](#contact)) when maintainer-run evaluation is needed.
 
@@ -96,11 +98,11 @@ Full per-track metrics, per-task breakdowns, and per-episode logs (CoT transcrip
 
 RoboRookie is an eval-only benchmark with no training or dev split. All five tasks must be run by a single fixed system—one unchanged prompt and harness without task-ID routing or per-task prompts. Control is restricted to atomic `move_arm` (6-DoF fingertip pose + gripper) and/or `set_joints` (14-DoF) actions with no macro primitives, plus `done()` as the explicit stop signal. Unlike conventional benchmarks, the simulator never auto-terminates upon completion and never reveals remaining time or step limits—each episode keeps running until the agent calls `done()` (or hits a hidden safety cap). Official evaluations cover `5 tasks × 4 fixed seeds × 3 repeats = 60 episodes / (model, track)` across **three tracks** designed to isolate spatial perception and low-level manipulation bottlenecks:
 
-| Track | Track ID | Perception | Target Count (`K`) | Physical GT Pose | Bottleneck Isolated |
+| Track (Paper Name) | Track ID | Perception | Target Count (`K`) | Physical GT Pose | Bottleneck Isolated |
 | :--- | :---: | :--- | :---: | :---: | :--- |
-| **Standard (RGB)** | `standard` | 3-camera pure RGB (`observe()`) | Unknown (`K ≥ 0`) | No | End-to-end real-world hidden-state search (Main Leaderboard) |
-| **+3D Tools** | `depth_3d` | 3-camera RGB + camera depth query `pixel_to_3d(cam, points)` (zero GT) | Unknown (`K ≥ 0`) | No | Monocular 2D→3D spatial grounding error |
-| **Known K + GT Pose** | `privileged` | 3-camera RGB + live physical 3D poses (`get_privileged_state()`) | **Known** (`reset()`) | **Yes** | Dual-arm motion planning & physical manipulation ceiling |
+| **Standard** (*RGB*) | `standard` | 3-camera pure RGB (`observe()`) | Unknown (`K ≥ 0`) | No | End-to-end real-world hidden-state search (Main Leaderboard) |
+| **+3D Tools** (*RGB-D*) | `depth_3d` | 3-camera RGB + camera depth query `pixel_to_3d(cam, points)` (zero GT) | Unknown (`K ≥ 0`) | No | Monocular 2D→3D spatial grounding error |
+| **Known K + GT Pose** (*Oracle*) | `privileged` | 3-camera RGB + live physical 3D poses (`get_privileged_state()`) | **Known** (`reset()`) | **Yes** | Dual-arm motion planning & physical manipulation ceiling |
 
 ### Scoring & Metrics
 
@@ -157,6 +159,10 @@ uv run roborookie-agent --env_url http://127.0.0.1:18900 --provider anthropic --
 # uv run roborookie-agent --env_url http://127.0.0.1:18900 --provider vllm --api_base http://127.0.0.1:18767/v1 --model Qwen4-35B-A3B
 ```
 
+#### 3. Official 60-Episode Evaluation (Harbor)
+
+To reproduce the official containerized 60-episode evaluation (`5 tasks × 4 fixed seeds × 3 repeats`) across multiple GPUs and export leaderboard tables, see **[`docs/HARBOR_EVAL.md`](docs/HARBOR_EVAL.md)** and **[`leaderboard/results/README.md`](leaderboard/results/README.md)**.
+
 ---
 
 ## Meta Quest 3S VR Teleoperation
@@ -187,15 +193,17 @@ python3 scripts/run_oracle_demo.py \
 
 ## Citation
 
-> *arXiv preprint link will be added here upon technical report release.*
+If you find RoboRookie useful in your research, please cite our [paper](https://arxiv.org/abs/2612.26252):
 
 ```bibtex
-@misc{roborookie2026,
+@misc{ye2026roborookie,
   title={{RoboRookie}: Benchmarking Embodied Manipulation in Realistic Hidden-State Search Tasks},
-  author={{RoboRookie Authors}},
+  author={Kai Ye and Songyang Ding and Hongru Zhang and Zewei Ye and Chengyang Dong and Kai Wang and Yanzhi Hua and Songyuan Wu and Jihai Xu and Jie Zhao and Bo Zhao},
   year={2026},
-  howpublished={\url{https://github.com/Elvin-yk/RoboRookie}},
-  note={arXiv preprint coming soon}
+  eprint={2612.26252},
+  archivePrefix={arXiv},
+  primaryClass={cs.RO},
+  url={https://arxiv.org/abs/2612.26252}
 }
 ```
 

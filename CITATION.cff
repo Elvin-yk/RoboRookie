@@ -1,10 +1,32 @@
 cff-version: 1.2.0
 title: "RoboRookie: Benchmarking Embodied Manipulation in Realistic Hidden-State Search Tasks"
-message: "If you use RoboRookie in your research or evaluations, please cite it using the metadata below."
+message: "If you use RoboRookie in your research or evaluations, please cite our paper using the metadata below."
 type: software
 authors:
-  - name: "RoboRookie Authors"
+  - family-names: "Ye"
+    given-names: "Kai"
+  - family-names: "Ding"
+    given-names: "Songyang"
+  - family-names: "Zhang"
+    given-names: "Hongru"
+  - family-names: "Ye"
+    given-names: "Zewei"
+  - family-names: "Dong"
+    given-names: "Chengyang"
+  - family-names: "Wang"
+    given-names: "Kai"
+  - family-names: "Hua"
+    given-names: "Yanzhi"
+  - family-names: "Wu"
+    given-names: "Songyuan"
+  - family-names: "Xu"
+    given-names: "Jihai"
+  - family-names: "Zhao"
+    given-names: "Jie"
+  - family-names: "Zhao"
+    given-names: "Bo"
 repository-code: "https://github.com/Elvin-yk/RoboRookie"
+url: "https://arxiv.org/abs/2612.26252"
 abstract: >-
   RoboRookie benchmarks embodied manipulation in five realistic everyday
   hidden-state search tasks on NVIDIA Isaac Sim 5.1 (PhysX 5) and dual ARX X5
@@ -23,3 +45,38 @@ keywords:
 license: MIT
 version: "1.0.0"
 date-released: "2026-12-12"
+preferred-citation:
+  type: article
+  title: "RoboRookie: Benchmarking Embodied Manipulation in Realistic Hidden-State Search Tasks"
+  authors:
+    - family-names: "Ye"
+      given-names: "Kai"
+    - family-names: "Ding"
+      given-names: "Songyang"
+    - family-names: "Zhang"
+      given-names: "Hongru"
+    - family-names: "Ye"
+      given-names: "Zewei"
+    - family-names: "Dong"
+      given-names: "Chengyang"
+    - family-names: "Wang"
+      given-names: "Kai"
+    - family-names: "Hua"
+      given-names: "Yanzhi"
+    - family-names: "Wu"
+      given-names: "Songyuan"
+    - family-names: "Xu"
+      given-names: "Jihai"
+    - family-names: "Zhao"
+      given-names: "Jie"
+    - family-names: "Zhao"
+      given-names: "Bo"
+  year: 2026
+  month: 12
+  journal: "arXiv preprint arXiv:2612.26252"
+  doi: "10.48550/arXiv.2612.26252"
+  url: "https://arxiv.org/abs/2612.26252"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.26252"
+      description: "arXiv preprint"

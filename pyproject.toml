@@ -15,8 +15,10 @@ dependencies = [
 ]
 
 [project.urls]
+Paper = "https://arxiv.org/abs/2612.26252"
 Repository = "https://github.com/Elvin-yk/RoboRookie"
 "Asset Dataset" = "https://huggingface.co/datasets/Elvinky/RoboRookie-Assets"
+"Evaluation Rollouts" = "https://huggingface.co/datasets/Elvinky/roborookie-eval-media"
 Issues = "https://github.com/Elvin-yk/RoboRookie/issues"
 
 [project.optional-dependencies]
