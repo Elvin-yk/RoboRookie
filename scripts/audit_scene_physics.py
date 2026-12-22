@@ -20,7 +20,19 @@ from pathlib import Path
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description="Automated 3D overlap/spill/burial physics validator")
-parser.add_argument("--task", required=True, choices=["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"])
+parser.add_argument(
+    "--task",
+    required=True,
+    choices=[
+        "cabinet_gold",
+        "cat_litter",
+        "foam_parcel",
+        "valet_tokens",
+        "fruit_basket",
+        "luban_lock",
+        "interlocked_claws",
+    ],
+)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--demo_reveal", action="store_true")
 AppLauncher.add_app_launcher_args(parser)
@@ -43,6 +55,8 @@ TABLETOP_PROPS = {
     "foam_parcel": ["ShippingBox/Geo", "DeliveryMat"],
     "valet_tokens": ["ValetTray", "TokenBowl"],
     "fruit_basket": ["SourceFruitBasket", "TransferCrate", "WasteFruitBasket"],
+    "luban_lock": [],
+    "interlocked_claws": [],
 }
 
 ALLOWED_STACKS = {
@@ -253,6 +267,40 @@ def main():
                     print(f"  [foam_parcel BURIAL] {tn}: top={t_top:.3f}m, local_p75={p75_top:.3f}m (cover={cover_mm:+.1f}mm, pieces_above={len(above_top)})", flush=True)
                     if cover_mm < 15.0 or len(above_top) < 4:
                         errors.append(f"foam_parcel EXPOSED-CAN {tn}: cover={cover_mm:+.1f}mm, pieces_above={len(above_top)}")
+
+    # 3. High-precision tasks (luban_lock, interlocked_claws): check settling stability & zero explosion!
+    if not reveal and task in ("luban_lock", "interlocked_claws"):
+        from roborookie.verifier import BlackBoxVerifier
+        ver = BlackBoxVerifier(task, stage, info)
+        snap = ver.inspect(grip=None, check_settled=True)
+        print(f"  [HP INITIAL SNAPSHOT] {task}: world_complete={snap.world_complete} detail={snap.detail}", flush=True)
+        if snap.world_complete:
+            errors.append(f"{task} INITIAL-ALREADY-COMPLETE: puzzle settled into solved state at t=0!")
+        if task == "luban_lock":
+            bp, bpos, bspd = ver._groups["bars"].positions_and_speeds()
+            by_name = {f"LubanBar_{int(b['id'])}": b["init_xyz"] for b in info["bars"]}
+            max_drift = 0.0
+            max_spd = float(bspd.max()) if len(bspd) else 0.0
+            for pth, pos in zip(bp, bpos):
+                nm = pth.split("/")[-1]
+                d_mm = math.dist(pos.tolist(), by_name[nm]) * 1000.0
+                max_drift = max(max_drift, d_mm)
+                print(f"  [luban_lock SETTLE] {nm}: pos={pos.round(4).tolist()} drift={d_mm:.2f}mm", flush=True)
+            if max_drift > 18.0 or max_spd > 0.05:
+                errors.append(f"luban_lock UNSTABLE-LOCK: max_drift={max_drift:.1f}mm max_spd={max_spd:.3f}m/s")
+        elif task == "interlocked_claws":
+            cp, cpos, cspd = ver._groups["claws"].positions_and_speeds()
+            dist_cm = math.dist(cpos[0].tolist(), cpos[1].tolist()) * 100.0
+            max_spd = float(cspd.max()) if len(cspd) else 0.0
+            for pth, pos in zip(cp, cpos):
+                print(f"  [interlocked_claws SETTLE] {pth.split('/')[-1]}: pos={pos.round(4).tolist()}", flush=True)
+            print(
+                f"  [interlocked_claws SETTLE] center_dist={dist_cm:.2f}cm "
+                f"sep_gap={snap.detail.get('separating_plane_gap_mm')}mm max_spd={max_spd:.4f}m/s",
+                flush=True,
+            )
+            if dist_cm > 19.0 or max_spd > 0.08 or any(float(p[2]) < 0.76 for p in cpos):
+                errors.append(f"interlocked_claws UNSTABLE-CLAWS: dist={dist_cm:.1f}cm max_spd={max_spd:.3f}m/s")
 
     if errors:
         print(f"[AUDIT FAIL] {task} ({mode}): {len(errors)} violations", flush=True)

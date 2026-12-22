@@ -44,6 +44,55 @@ def vec_sub(a: list[float], b: list[float]) -> list[float]:
     return [a[i] - b[i] for i in range(3)]
 
 
+def vec_add(a: list[float], b: list[float]) -> list[float]:
+    return [a[i] + b[i] for i in range(3)]
+
+
+def rot_rpy(roll_deg: float, pitch_deg: float, yaw_deg: float) -> list[list[float]]:
+    """Extrinsic XYZ rotation matrix R = Rz(yaw) @ Ry(pitch) @ Rx(roll) matching agent_env.py."""
+    r, p, y = math.radians(roll_deg), math.radians(pitch_deg), math.radians(yaw_deg)
+    cr, sr = math.cos(r), math.sin(r)
+    cp, sp = math.cos(p), math.sin(p)
+    cy, sy = math.cos(y), math.sin(y)
+    return [
+        [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+        [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+        [-sp,     cp * sr,                cp * cr],
+    ]
+
+
+def rotmat_to_rpy_deg(R: list[list[float]]) -> list[float]:
+    """Exact inverse of rot_rpy -> [roll_deg, pitch_deg, yaw_deg]."""
+    sp = max(-1.0, min(1.0, -float(R[2][0])))
+    pitch = math.asin(sp)
+    if abs(abs(sp) - 1.0) < 1e-6:
+        roll = 0.0
+        yaw = math.atan2(-float(R[0][1]), float(R[1][1]))
+    else:
+        roll = math.atan2(float(R[2][1]), float(R[2][2]))
+        yaw = math.atan2(float(R[1][0]), float(R[0][0]))
+    return [round(math.degrees(roll), 2), round(math.degrees(pitch), 2), round(math.degrees(yaw), 2)]
+
+
+def mat_vec(M: list[list[float]], v: list[float]) -> list[float]:
+    return [M[i][0] * v[0] + M[i][1] * v[1] + M[i][2] * v[2] for i in range(3)]
+
+
+def matT_vec(M: list[list[float]], v: list[float]) -> list[float]:
+    return [M[0][i] * v[0] + M[1][i] * v[1] + M[2][i] * v[2] for i in range(3)]
+
+
+def mat_mul(A: list[list[float]], B: list[list[float]]) -> list[list[float]]:
+    return [
+        [sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)]
+        for i in range(3)
+    ]
+
+
+def mat_T(M: list[list[float]]) -> list[list[float]]:
+    return [[M[j][i] for j in range(3)] for i in range(3)]
+
+
 class OracleClient:
     """Proxy-free HTTP client for `roborookie/env_server.py` with automatic atomic trace logging."""
 

@@ -943,6 +943,7 @@ def test_is_context_window_error_recognizes_llama_cpp_and_providers():
 
 def test_privileged_instruction_and_prompt_formatting():
     from roborookie.protocol import (
+        AUTO_COMPLETE_TASKS,
         SYSTEM_PROMPT_EE,
         TASK_INSTRUCTIONS,
         format_task_instruction,
@@ -952,13 +953,16 @@ def test_privileged_instruction_and_prompt_formatting():
     for tid, raw_instr in TASK_INSTRUCTIONS.items():
         assert format_task_instruction(tid, track="standard") == raw_instr
         assert format_task_instruction(tid, track="depth_3d") == raw_instr
-        inst0 = format_task_instruction(tid, track="privileged", k_total=0)
-        assert "You do not know how many" not in inst0
-        assert "exactly 0 hidden targets" in inst0
-        inst1 = format_task_instruction(tid, track="privileged", k_total=1)
-        assert "exactly 1 hidden target in this episode." in inst1
-        inst3 = format_task_instruction(tid, track="privileged", k_total=3)
-        assert "exactly 3 hidden targets in this episode." in inst3
+        if tid in AUTO_COMPLETE_TASKS:
+            assert format_task_instruction(tid, track="privileged", k_total=1) == raw_instr
+        else:
+            inst0 = format_task_instruction(tid, track="privileged", k_total=0)
+            assert "You do not know how many" not in inst0
+            assert "exactly 0 hidden targets" in inst0
+            inst1 = format_task_instruction(tid, track="privileged", k_total=1)
+            assert "exactly 1 hidden target in this episode." in inst1
+            inst3 = format_task_instruction(tid, track="privileged", k_total=3)
+            assert "exactly 3 hidden targets in this episode." in inst3
         with pytest.raises(ValueError):
             format_task_instruction(tid, track="known_k", k_total=0)
 
@@ -1608,6 +1612,96 @@ def test_issue87_compile_harbor_tasks_budget_overrides(tmp_path: Path):
         compiler.render_task(task_id="cat_litter", seed=0, max_no_phys=-5)
     with pytest.raises(SystemExit):
         compiler.main(["--tasks", "cat_litter", "--seeds", "0", "--max_calls", "-1", "--output", str(tmp_path / "bad")])
+
+
+def test_auto_complete_tasks_terminate_and_score_success():
+    import subprocess
+
+    probe = r"""
+import sys, types
+from types import SimpleNamespace
+
+for mod_name in (
+    "cv2", "imageio", "imageio.v2", "numpy", "torch", "PIL", "PIL.Image", "pxr",
+    "isaacsim", "isaacsim.core", "isaacsim.core.prims",
+    "roborookie.core", "roborookie.depth_3d", "roborookie.domestic_env",
+    "roborookie.x5_ik", "roborookie.scenes",
+):
+    sys.modules[mod_name] = types.ModuleType(mod_name)
+
+sys.modules["pxr"].Usd = object
+sys.modules["isaacsim.core.prims"].RigidPrim = object
+sys.modules["PIL"].Image = object
+sys.modules["PIL.Image"].Image = object
+sys.modules["roborookie.core"].PHYSICS_DT = 1.0 / 60.0
+sys.modules["roborookie.core"].TABLE_Z = 0.765
+sys.modules["roborookie.core"].quat_axis_angle_error = lambda a, b: 0.0
+sys.modules["roborookie.depth_3d"].DepthFrame = object
+sys.modules["roborookie.depth_3d"].query_pixel_to_3d = lambda *a, **k: {}
+sys.modules["roborookie.domestic_env"].sync_wrist_cameras = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].make_x5_planner = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].solve_tip = lambda *a, **k: None
+sys.modules["roborookie.scenes"].SCENE_BUILDERS = {}
+
+from roborookie.agent_env import BudgetCfg, RoboRookieAgentEnv
+from roborookie.protocol import AUTO_COMPLETE_TASKS
+from roborookie.verifier import BlackBoxVerifier, EvalSnapshot
+
+assert {"luban_lock", "interlocked_claws"} <= AUTO_COMPLETE_TASKS
+
+# 1. Fixed-condition tasks auto-terminate as world_condition_met once world_complete becomes True.
+for tid in ("luban_lock", "interlocked_claws"):
+    state = {"complete": False}
+    env = object.__new__(RoboRookieAgentEnv)
+    env.task_id = tid
+    env.budget = BudgetCfg(max_sim_time_s=300.0, max_calls=100, max_consecutive_non_physical=10)
+    env._sim_step_limit = 18000
+    env.sim_steps = 60
+    env.calls_used = 0
+    env.action_calls = 0
+    env.consecutive_non_physical = 0
+    env.done_called = False
+    env.termination_reason = "running"
+    env.last_action_label = "Init"
+    env._gripper_state = lambda: None
+    env.verifier = SimpleNamespace(
+        update_passive=lambda *a, **k: None,
+        inspect=lambda **k: EvalSnapshot(world_complete=state["complete"], k_total=1, recovered=int(state["complete"]), remaining=1 - int(state["complete"]), spill_ratio=0.0),
+    )
+
+    env._post_tool_update(True, "move_arm(right)")
+    assert not env.is_terminated
+    assert env.termination_reason == "running"
+    assert env.calls_used == 0
+
+    state["complete"] = True
+    env._post_tool_update(True, "move_arm(right)")
+    assert env.is_terminated
+    assert env.termination_reason == "world_condition_met"
+    assert env.calls_used == 1
+
+    # 2. BlackBoxVerifier.finalize scores world_condition_met without done() as SUCCESS.
+    ver = object.__new__(BlackBoxVerifier)
+    ver.task_id = tid
+    ver.first_clear_sim_s = 1.0
+    ver.first_clear_call = 1
+    ver.inspect = lambda **k: EvalSnapshot(world_complete=True, k_total=1, recovered=1, remaining=0, spill_ratio=0.0)
+    res_ok = ver.finalize(called_done=False, sim_time_s=1.0, calls_used=1, termination_reason="world_condition_met")
+    assert res_ok["outcome"] == "SUCCESS"
+    assert res_ok["B_success"] is True
+
+    # Early done() while incomplete still produces FALSE_DONE.
+    ver.inspect = lambda **k: EvalSnapshot(world_complete=False, k_total=1, recovered=0, remaining=1, spill_ratio=0.0)
+    res_fd = ver.finalize(called_done=True, sim_time_s=1.0, calls_used=1, termination_reason="agent_called_done")
+    assert res_fd["outcome"] == "FALSE_DONE"
+    assert res_fd["FR_overclaim"] is True
+
+    # Hitting a hidden budget cap without solving still produces FAIL.
+    res_fail = ver.finalize(called_done=False, sim_time_s=300.0, calls_used=100, termination_reason="budget_sim_time_exhausted")
+    assert res_fail["outcome"] == "FAIL"
+"""
+    subprocess.run([sys.executable, "-c", probe], cwd=str(REPO_ROOT), check=True)
+
 
 
 

@@ -34,7 +34,7 @@ from roborookie.core import (
 )
 from roborookie.depth_3d import DepthFrame, query_pixel_to_3d
 from roborookie.domestic_env import sync_wrist_cameras
-from roborookie.protocol import BudgetCfg, format_task_instruction, normalize_track
+from roborookie.protocol import AUTO_COMPLETE_TASKS, BudgetCfg, format_task_instruction, normalize_track
 from roborookie.x5_ik import make_x5_planner, solve_tip
 from roborookie.scenes import SCENE_BUILDERS
 from roborookie.verifier import BlackBoxVerifier, GripperState
@@ -283,7 +283,7 @@ class RoboRookieAgentEnv:
                 self._sync_wrist_cameras()
                 self.env.sim.render()
             self.sim_steps += 1
-            if self.task_id == "cat_litter" and (self.sim_steps % 4 == 0):
+            if self.task_id in ("cat_litter", "luban_lock", "interlocked_claws") and (self.sim_steps % 4 == 0):
                 self.verifier.record_step(self._gripper_state())
             if do_rec and self._w_tl is not None:
                 for cam in (self.env.cam_head, self.env.cam_left_wrist, self.env.cam_right_wrist):
@@ -356,6 +356,13 @@ class RoboRookieAgentEnv:
             self.sim_time_s,
             self.calls_used,
         )
+
+        # Fixed-condition tasks (e.g. luban_lock, interlocked_claws) immediately succeed once the exact world condition holds.
+        if not self.is_terminated and getattr(self, "task_id", None) in AUTO_COMPLETE_TASKS:
+            snap_auto = self.verifier.inspect(grip=self._gripper_state(), check_settled=True)
+            if snap_auto.world_complete:
+                self.calls_used += 1
+                self.termination_reason = "world_condition_met"
 
         # Optional hidden harness sim-time safety cap (None by default)
         if not self.is_terminated and self._available_steps(1) == 0:
@@ -639,6 +646,49 @@ class RoboRookieAgentEnv:
             }
             out["transfer_crate"] = {"center_xyz": [-0.31, -0.04, round(TABLE_Z + 0.112, 4)], "yaw_deg": 8.0}
             out["delivery_zone"] = {"name": "WasteFruitBasket", "center_xyz": [0.31, -0.04, round(TABLE_Z + 0.123, 4)], "yaw_deg": -10.0, "inner_half_xy": [0.090, 0.090]}
+
+        elif self.task_id == "luban_lock":
+            bars = _read_group("bars")
+            bar_meta = {f"LubanBar_{int(b['id'])}": b for b in self.scene_info.get("bars", [])}
+            for b in bars:
+                bm = bar_meta.get(b["name"], {})
+                b["id"] = bm.get("id")
+                b["wood"] = bm.get("name")
+                b["local_axis"] = bm.get("axis")
+                b["bar_length_m"] = self.scene_info.get("bar_length_m", 0.240)
+                b["bar_width_m"] = self.scene_info.get("bar_width_m", 0.0466)
+            out["targets"] = bars
+            out["lock"] = {
+                "mat_center_xy": self.scene_info.get("mat_center_xy"),
+                "lock_center_xyz": self.scene_info.get("lock_center_xyz"),
+                "lock_yaw_deg": self.scene_info.get("lock_yaw_deg", 0.0),
+            }
+
+        elif self.task_id == "interlocked_claws":
+            claw_meta = {c["name"]: c for c in self.scene_info.get("claws", [])}
+            claws = _read_group("claws")
+            for cl in claws:
+                cm = claw_meta.get(cl["name"], {})
+                g_off = np.asarray(cm.get("grip_local_pos", [0.0, 0.0, 0.0]), dtype=np.float64)
+                pos_c = np.asarray(cl["center_xyz"], dtype=np.float64)
+                quat_c = np.asarray(cl["quat_wxyz"], dtype=np.float64)
+                w, x, y, z = quat_c
+                R = np.array([
+                    [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                    [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                    [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+                ], dtype=np.float64)
+                g_w = pos_c + R @ g_off
+                cl["color"] = cm.get("color_name")
+                cl["grasp_block_center_xyz"] = [round(float(v), 4) for v in g_w]
+                cl["grasp_block_size_xyz"] = cm.get("grip_size", [0.030, 0.028, 0.024])
+            out["targets"] = claws
+            out["puzzle"] = {
+                "pair_center_xy": self.scene_info.get("pair_center_xy"),
+                "pair_yaw_deg": self.scene_info.get("pair_yaw_deg"),
+                "scale": self.scene_info.get("scale"),
+                "surface_inset_mm": self.scene_info.get("surface_inset_mm"),
+            }
 
         return out
 

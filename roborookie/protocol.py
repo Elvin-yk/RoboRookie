@@ -69,7 +69,7 @@ def resolve_env_budget(
         max_consecutive_non_physical=int(no_phys_raw) if (no_phys_raw is not None and no_phys_raw > 0) else None,
     )
 
-# Official RoboRookie evaluation matrix (5 tasks x 4 seeds x 3 repeats = 60 episodes / model).
+# Official RoboRookie v1 hidden-state search evaluation matrix (fixed seeds per task).
 OFFICIAL_EVAL_SEEDS: dict[str, tuple[int, ...]] = {
     "cabinet_gold": (0, 1, 2, 6),
     "cat_litter": (0, 3, 5, 19),
@@ -78,6 +78,16 @@ OFFICIAL_EVAL_SEEDS: dict[str, tuple[int, ...]] = {
     "fruit_basket": (0, 2, 4, 8),
 }
 OFFICIAL_EVAL_REPEATS = 3
+
+# New high-precision topological manipulation tasks (staged separately from the v1 5-task search leaderboard).
+HIGH_PRECISION_EVAL_SEEDS: dict[str, tuple[int, ...]] = {
+    "luban_lock": (0, 1, 2, 3),
+    "interlocked_claws": (0, 1, 2, 3),
+}
+
+# Fixed-condition tasks whose completion is judged directly once the physical world condition is satisfied
+# (unlike unknown-K hidden-state search tasks where autonomous done() stopping is part of the benchmark).
+AUTO_COMPLETE_TASKS: frozenset[str] = frozenset({"luban_lock", "interlocked_claws"})
 
 # Canonical 3-track evaluation matrix shared across harness, leaderboard, and result exporters.
 VALID_TRACKS: tuple[str, ...] = ("standard", "depth_3d", "privileged")
@@ -148,6 +158,20 @@ TASK_INSTRUCTIONS: dict[str, str] = {
         "You do not know how many spoiled apples are inside (there could be 0 or several). "
         "Only after you are certain no spoiled apples remain in the wicker basket, call done()."
     ),
+    "luban_lock": (
+        "Completely disassemble AND then reassemble the 6-piece hardwood Luban Lock (burr puzzle) resting on the wooden tabletop. "
+        "First, identify the unlocked key bar (the reddish-brown rosewood straight bar), extract it and completely disassemble all 6 wooden bars so every piece is separated on the tabletop. "
+        "Second, after all 6 pieces have been completely disassembled and separated, reassemble all 6 wooden bars back into the complete, tightly interlocked 6-piece Luban Lock resting stably on the tabletop without dropping any piece off the table. "
+        "The task is judged complete directly once all 6 bars have been completely disassembled and then reassembled into the stable interlocked Luban Lock on the tabletop."
+    ),
+    "interlocked_claws": (
+        "Completely separate the two interlocked M-shaped wire claws (coral-orange on the left, ice-cyan on the right) "
+        "resting on the wooden tabletop using both robotic arms together. "
+        "Each claw has a dedicated flat knurled grasp block (orange alignment band on the coral-orange claw, cyan alignment band on the ice-cyan claw). "
+        "Grasp both claws cooperatively, lift and rotate them cleanly through the 3D interlock without forcing, "
+        "and place both separated claws cleanly back down apart from each other on the tabletop. "
+        "The task is judged complete directly once both claws are completely unlinked and resting separately and stably on the tabletop."
+    ),
 }
 
 _UNKNOWN_K_SENTENCE_RE = re.compile(r"You do not know how many [^.]+\.\s*")
@@ -157,7 +181,7 @@ def format_task_instruction(task_id: str, *, track: str = "standard", k_total: i
     """Return task prompt, disclosing exact target count `K` on the `privileged` track."""
     canonical_track = normalize_track(track)
     base = TASK_INSTRUCTIONS[task_id]
-    if canonical_track != "privileged":
+    if canonical_track != "privileged" or task_id in AUTO_COMPLETE_TASKS:
         return base
     if k_total is None:
         raise ValueError(f"k_total must be provided for track={canonical_track!r}")
@@ -192,10 +216,9 @@ SYSTEM_PROMPT_EE = """You are an autonomous dual-arm robot manipulation agent co
 2. **Pure RGB cameras**: `observe()` captures live RGB images from `head` (fixed overhead front view), `left_wrist`, and `right_wrist` (you may request all 3 or a subset via `cameras`), plus current arm poses, joint angles, and gripper opening widths. There is NO depth sensor — use multi-view visual feedback and closed-loop arm motion to align precisely.
 3. **Atomic control**: `move_arm` moves left, right, or both arms smoothly to target 6-DoF pose(s) + gripper opening. Any omitted field keeps that arm's current value. If either pose has no IK solution, both arms hold. Contact can also prevent reaching a solved target; move_arm then returns target_not_reached. You may chain multiple `move_arm` calls before calling `observe()` (for example, pre-grasp -> descend -> close gripper -> lift -> observe).
 
-## Autonomous Stopping (`done()`)
-- You do NOT know how many hidden targets exist (there could be 0 or several). The simulator NEVER auto-stops or tells you whether any targets remain.
-- Keep systematic track of every region, container, or depth layer you have inspected. Do NOT call `done()` prematurely while unverified blind spots remain.
-- Only once you have physically verified the task is completely finished, call `done(report=...)`."""
+## Stopping & Completion (`done()`)
+- On hidden-target search tasks, you do NOT know how many hidden targets exist (there could be 0 or several), and the simulator does not tell you whether any remain; call `done(report=...)` only once you have physically verified the task is completely finished.
+- On fixed-goal manipulation tasks (such as puzzles), the episode ends automatically as soon as the physical goal condition is stably satisfied; do NOT call `done()` prematurely while the goal is incomplete."""
 
 SYSTEM_PROMPT_JOINTS = """You are an autonomous dual-arm robot manipulation agent controlling two desktop ARX X5 robotic arms in joint space.
 
@@ -355,8 +378,8 @@ def get_prompt_and_tools(
 
     if canonical_track == "privileged":
         prompt = prompt.replace(
-            "- You do NOT know how many hidden targets exist (there could be 0 or several). The simulator NEVER auto-stops or tells you whether any targets remain.",
-            "- The exact hidden target count `K` for this episode is disclosed in the task instruction (including `K = 0` for empty episodes). The simulator still NEVER auto-stops or confirms whether targets are cleared.",
+            "- On hidden-target search tasks, you do NOT know how many hidden targets exist (there could be 0 or several), and the simulator does not tell you whether any remain; call `done(report=...)` only once you have physically verified the task is completely finished.",
+            "- The exact hidden target count `K` for this episode is disclosed in the task instruction (including `K = 0` for empty episodes). On hidden-target search tasks, call `done(report=...)` only once you have verified all `K` targets are cleared.",
         ).replace(
             "- You do NOT know how many targets exist (could be 0 or several). Only call `done()` once you have thoroughly verified completion.",
             "- The exact hidden target count `K` for this episode is disclosed in the task instruction (including `K = 0`). Only call `done()` once you have verified all `K` targets are cleared.",

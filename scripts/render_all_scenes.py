@@ -11,7 +11,20 @@ from pathlib import Path
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--task", type=str, required=True, choices=["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"])
+parser.add_argument(
+    "--task",
+    type=str,
+    required=True,
+    choices=[
+        "cabinet_gold",
+        "cat_litter",
+        "foam_parcel",
+        "valet_tokens",
+        "fruit_basket",
+        "luban_lock",
+        "interlocked_claws",
+    ],
+)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--out_dir", type=str, default="./renders_v2")
 parser.add_argument("--pathtrace", action="store_true", help="Use RTX PathTracing (photorealistic GI) for final stills")

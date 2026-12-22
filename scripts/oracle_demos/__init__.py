@@ -9,6 +9,7 @@ from .cat_litter import run_cat_litter
 from .foam_parcel import run_foam_parcel
 from .valet_tokens import run_valet_tokens
 from .fruit_basket import run_fruit_basket
+from .luban_lock import run_luban_lock
 
 ORACLE_RUNNERS = {
     "cabinet_gold": run_cabinet_gold,
@@ -16,6 +17,15 @@ ORACLE_RUNNERS = {
     "foam_parcel": run_foam_parcel,
     "valet_tokens": run_valet_tokens,
     "fruit_basket": run_fruit_basket,
+    "luban_lock": run_luban_lock,
 }
 
-__all__ = ["ORACLE_RUNNERS", "run_cabinet_gold", "run_cat_litter", "run_foam_parcel", "run_valet_tokens", "run_fruit_basket"]
+__all__ = [
+    "ORACLE_RUNNERS",
+    "run_cabinet_gold",
+    "run_cat_litter",
+    "run_foam_parcel",
+    "run_valet_tokens",
+    "run_fruit_basket",
+    "run_luban_lock",
+]

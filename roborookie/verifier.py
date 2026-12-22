@@ -23,6 +23,7 @@ Anti-bug / anti-cheat guards:
 """
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass, field
 from typing import Any
@@ -33,6 +34,7 @@ from pxr import Usd
 from isaacsim.core.prims import RigidPrim
 
 from roborookie.core import TABLE_Z
+from roborookie.protocol import AUTO_COMPLETE_TASKS
 
 
 @dataclass
@@ -172,6 +174,57 @@ def _is_held_in_air(
     return False
 
 
+def _seg_seg_dist(a0: np.ndarray, a1: np.ndarray, b0: np.ndarray, b1: np.ndarray) -> float:
+    """Exact minimum 3D Euclidean distance between two line segments [a0,a1] and [b0,b1]."""
+    u = a1 - a0
+    v = b1 - b0
+    w = a0 - b0
+    a = float(np.dot(u, u))
+    b = float(np.dot(u, v))
+    c = float(np.dot(v, v))
+    d = float(np.dot(u, w))
+    e = float(np.dot(v, w))
+    D = a * c - b * b
+    sc, sN, sD = 0.0, 0.0, D
+    tc, tN, tD = 0.0, 0.0, D
+    if D < 1e-10:
+        sN, sD = 0.0, 1.0
+        tN, tD = e, c
+    else:
+        sN = b * e - c * d
+        tN = a * e - b * d
+        if sN < 0.0:
+            sN = 0.0
+            tN = e
+            tD = c
+        elif sN > sD:
+            sN = sD
+            tN = e + b
+            tD = c
+    if tN < 0.0:
+        tN = 0.0
+        if -d < 0.0:
+            sN = 0.0
+        elif -d > a:
+            sN = sD
+        else:
+            sN = -d
+            sD = a
+    elif tN > tD:
+        tN = tD
+        if (-d + b) < 0.0:
+            sN = 0.0
+        elif (-d + b) > a:
+            sN = sD
+        else:
+            sN = -d + b
+            sD = a
+    sc = 0.0 if abs(sN) < 1e-10 else sN / sD
+    tc = 0.0 if abs(tN) < 1e-10 else tN / tD
+    diff = w + sc * u - tc * v
+    return float(np.linalg.norm(diff))
+
+
 class BlackBoxVerifier:
     """Offline black-box state inspector & passive exploration tracker for all 5 tasks."""
 
@@ -190,15 +243,42 @@ class BlackBoxVerifier:
         self.litter_bare_hand_clumps: set[str] = set()
         self.litter_scoop_held_steps: int = 0
 
+        # luban_lock two-phase disassemble -> reassemble state (strictly hidden from Agent)
+        self.luban_has_disassembled: bool = False
+        self.luban_max_min_peer_mm: float = 0.0
+
+        # interlocked_claws dual-arm participation diagnostics & separating-plane vertex clouds
+        self.claws_left_held_steps: int = 0
+        self.claws_right_held_steps: int = 0
+        self._claw_verts_local: dict[str, np.ndarray] = {}
+
         self.first_clear_sim_s: float | None = None
         self.first_clear_call: int | None = None
 
         self._groups: dict[str, _RigidGroup] = {}
         self._init_rigid_groups()
-        target = {"cabinet_gold": "gold", "cat_litter": "clumps", "foam_parcel": "cans", "valet_tokens": "tokens", "fruit_basket": "rotten"}[task_id]
-        actual = len(self._groups[target].positions()[1])
-        if actual != self.k_total:
-            raise ValueError(f"{task_id}: scene declares {self.k_total} targets but PhysX contains {actual}")
+        if task_id == "interlocked_claws":
+            if len(self._groups["claws"].positions()[1]) != 2:
+                raise ValueError("interlocked_claws: PhysX must contain exactly 2 Claw rigid bodies")
+            from roborookie.domestic_env import CUSTOM_USD
+            meta_file = scene_info.get("meta_file", "t08_mclaw_meta.json")
+            mdata = json.loads((CUSTOM_USD / meta_file).read_text(encoding="utf-8"))
+            for cid in (0, 1):
+                self._claw_verts_local[f"Claw_{cid}"] = np.asarray(
+                    mdata["verts_samples"][f"claw_{cid}"], dtype=np.float64
+                )
+        else:
+            target = {
+                "cabinet_gold": "gold",
+                "cat_litter": "clumps",
+                "foam_parcel": "cans",
+                "valet_tokens": "tokens",
+                "fruit_basket": "rotten",
+                "luban_lock": "bars",
+            }[task_id]
+            actual = len(self._groups[target].positions()[1])
+            if actual != self.k_total:
+                raise ValueError(f"{task_id}: scene declares {self.k_total} targets but PhysX contains {actual}")
 
     def _find_paths(self, parent_path: str, prefixes: tuple[str, ...]) -> list[str]:
         root = self.stage.GetPrimAtPath(parent_path)
@@ -273,13 +353,69 @@ class BlackBoxVerifier:
                 "/World/Task/GoodApple_*",
             )
 
-    def record_step(self, grip: GripperState | None):
-        """High-frequency passive physics monitor (called at ~30 Hz during cat_litter steps; never exposed to Agent).
+        elif self.task_id == "luban_lock":
+            self._groups["bars"] = _RigidGroup(
+                self._find_paths("/World/Task", ("LubanBar_",)),
+                "/World/Task/LubanBar_*",
+            )
 
-        Enforces cat_litter scoop tool-use compliance:
-          1. Tracks which clumps were genuinely lifted/carried in the elevated LitterScoop bowl while held.
-          2. Flags bare-hand violations if a gripper NOT holding the scoop grasps, lifts, or touches a clump.
-        """
+        elif self.task_id == "interlocked_claws":
+            self._groups["claws"] = _RigidGroup(
+                self._find_paths("/World/Task", ("Claw_",)),
+                "/World/Task/Claw_*",
+            )
+
+    def record_step(self, grip: GripperState | None):
+        """High-frequency passive physics monitor (cat_litter scoop use, luban_lock phase-1 disassembly, interlocked_claws dual-arm)."""
+        if self.task_id == "luban_lock" and "bars" in self._groups:
+            if self.luban_has_disassembled:
+                return
+            b_paths, b_pos, b_quat = self._groups["bars"].poses()
+            if len(b_paths) < 6:
+                return
+            bar_meta_by_id = {int(b["id"]): b for b in self.scene_info.get("bars", [])}
+            bar_len = float(self.scene_info.get("bar_length_m", 0.240))
+            bar_w = float(self.scene_info.get("bar_width_m", 0.0466))
+            half_len = 0.5 * bar_len - 0.006
+            axis_map = {"X": np.array([1.0, 0.0, 0.0]), "Y": np.array([0.0, 1.0, 0.0]), "Z": np.array([0.0, 0.0, 1.0])}
+            segs = []
+            for pth, pos, quat in zip(b_paths, b_pos, b_quat):
+                if float(pos[2]) < TABLE_Z - 0.04:
+                    return
+                bid = int(pth.split("_")[-1])
+                ax_local = axis_map[bar_meta_by_id.get(bid, {}).get("axis", "X")]
+                ax_w = _quat_wxyz_to_rotmat(quat) @ ax_local
+                p64 = pos.astype(np.float64)
+                segs.append((p64 - half_len * ax_w, p64 + half_len * ax_w))
+            min_all = float("inf")
+            for i in range(len(segs)):
+                for j in range(i + 1, len(segs)):
+                    d = _seg_seg_dist(segs[i][0], segs[i][1], segs[j][0], segs[j][1])
+                    if d < min_all:
+                        min_all = d
+            if min_all * 1000.0 > self.luban_max_min_peer_mm:
+                self.luban_max_min_peer_mm = min_all * 1000.0
+            # Latch phase-1 disassembly once every pair of bars clears interlocked notch distance!
+            # Interlocked pairs sit at <= 34mm centerline distance (24mm direct notch); non-interlocked
+            # solid bars (width 46.6mm) touching side-by-side or stacked flat are always >= 46.6mm apart.
+            if min_all >= (bar_w - 0.004):
+                self.luban_has_disassembled = True
+            return
+
+        if self.task_id == "interlocked_claws" and grip is not None and "claws" in self._groups:
+            c_paths, c_pos, c_quat = self._groups["claws"].poses()
+            by_name = {c["name"]: c for c in self.scene_info.get("claws", [])}
+            for cp, p, q in zip(c_paths, c_pos, c_quat):
+                nm = cp.split("/")[-1]
+                g_off = np.asarray(by_name.get(nm, {}).get("grip_local_pos", [0.0, 0.0, 0.0]), dtype=np.float64)
+                R = _quat_wxyz_to_rotmat(q)
+                blk_w = p.astype(np.float64) + R @ g_off
+                if grip.left_width_m < 0.062 and float(np.linalg.norm(blk_w - np.asarray(grip.left_tip_xyz))) < 0.065:
+                    self.claws_left_held_steps += 1
+                if grip.right_width_m < 0.062 and float(np.linalg.norm(blk_w - np.asarray(grip.right_tip_xyz))) < 0.065:
+                    self.claws_right_held_steps += 1
+            return
+
         if self.task_id != "cat_litter" or grip is None or "scoop" not in self._groups:
             return
         _, s_pos, s_quat = self._groups["scoop"].poses()
@@ -326,7 +462,7 @@ class BlackBoxVerifier:
         calls_used: int,
     ):
         """Passively record diagnostics (cabinet_gold drawer max opening, cat_litter scoop usage) and first-clear timestamp."""
-        if self.task_id == "cat_litter":
+        if self.task_id in ("cat_litter", "luban_lock", "interlocked_claws"):
             self.record_step(grip)
         if self.task_id == "cabinet_gold":
             cab_y0 = float(self.scene_info.get("drawer_closed_y", 0.07 - 0.004))
@@ -507,6 +643,131 @@ class BlackBoxVerifier:
                 detail={"good_total": int(len(good_pos)), "off_table": dropped},
             )
 
+        if self.task_id == "luban_lock":
+            b_paths, b_pos, b_quat = self._groups["bars"].poses()
+            _, _, b_spd = self._groups["bars"].positions_and_speeds()
+            bar_meta_by_id = {int(b["id"]): b for b in self.scene_info.get("bars", [])}
+            bar_len = float(self.scene_info.get("bar_length_m", 0.240))
+            bar_w = float(self.scene_info.get("bar_width_m", 0.0466))
+            axis_map = {"X": np.array([1.0, 0.0, 0.0]), "Y": np.array([0.0, 1.0, 0.0]), "Z": np.array([0.0, 0.0, 1.0])}
+
+            # Build ordered arrays by bar id (1..6) for pose-invariant rigid Kabsch reassembly check
+            by_bid: dict[int, tuple[np.ndarray, np.ndarray, float, str]] = {}
+            dropped = 0
+            for pth, pos, quat, spd in zip(b_paths, b_pos, b_quat, b_spd):
+                bid = int(pth.split("_")[-1])
+                p64 = pos.astype(np.float64)
+                if float(p64[2]) < TABLE_Z - 0.04:
+                    dropped += 1
+                ax_local = axis_map[bar_meta_by_id.get(bid, {}).get("axis", "X")]
+                ax_w = _quat_wxyz_to_rotmat(quat) @ ax_local
+                by_bid[bid] = (p64, ax_w, float(spd), bar_meta_by_id.get(bid, {}).get("axis", "X"))
+
+            # Rigid Kabsch fit of current bar centers to canonical assembled offsets (invariant to table XY & 3D orientation!)
+            bids = sorted(by_bid.keys())
+            P_cur = np.asarray([by_bid[b][0] for b in bids], dtype=np.float64)
+            P_ref = np.asarray([bar_meta_by_id[b].get("assembled_offset", [0.0, 0.0, 0.0]) for b in bids], dtype=np.float64)
+            c_cur = P_cur.mean(axis=0)
+            c_ref = P_ref.mean(axis=0)
+            H_cov = (P_ref - c_ref).T @ (P_cur - c_cur)
+            U, _, Vt = np.linalg.svd(H_cov)
+            R_fit = Vt.T @ U.T
+            if np.linalg.det(R_fit) < 0:
+                Vt[-1, :] *= -1.0
+                R_fit = Vt.T @ U.T
+            P_aligned = (P_ref - c_ref) @ R_fit.T + c_cur
+            errs_m = np.linalg.norm(P_cur - P_aligned, axis=1)
+
+            # Axis orthogonality & parallelism check: {1,3} //, {2,5} //, {4,6} //, and mutually orthogonal across groups!
+            axes_w = {b: by_bid[b][1] for b in bids}
+            axis_ok_by_bid = {}
+            for b in bids:
+                ax_exp = R_fit @ axis_map[by_bid[b][3]]
+                axis_ok_by_bid[b] = abs(float(np.dot(axes_w[b], ax_exp))) >= 0.90
+
+            bar_status = {}
+            in_place_count = 0
+            for idx_b, b in enumerate(bids):
+                p64, _, spd, _ = by_bid[b]
+                on_table = float(p64[2]) >= (TABLE_Z - 0.005)
+                settled = spd <= max_spd
+                not_held = not _is_held_in_air(p64, grip, TABLE_Z + 0.185)
+                pos_ok = float(errs_m[idx_b]) <= 0.012
+                ax_ok = axis_ok_by_bid[b]
+                ok_bar = on_table and settled and not_held and pos_ok and ax_ok
+                if ok_bar:
+                    in_place_count += 1
+                bar_status[f"LubanBar_{b}"] = {
+                    "reassembled": ok_bar,
+                    "fit_err_mm": round(float(errs_m[idx_b]) * 1000.0, 1),
+                    "axis_ok": ax_ok,
+                    "z_cm": round((float(p64[2]) - TABLE_Z) * 100.0, 2),
+                }
+
+            reassembled_all = (in_place_count == k_tot) and (dropped == 0)
+            w = self.luban_has_disassembled and reassembled_all
+            rec = in_place_count if self.luban_has_disassembled else 0
+            return EvalSnapshot(
+                world_complete=w,
+                k_total=k_tot,
+                recovered=rec,
+                remaining=k_tot - rec,
+                spill_ratio=round(dropped / max(1, k_tot), 4),
+                detail={
+                    "phase1_disassembled": bool(self.luban_has_disassembled),
+                    "max_disassembly_peer_mm": round(self.luban_max_min_peer_mm, 1),
+                    "phase2_reassembled": bool(reassembled_all),
+                    "max_reassembly_err_mm": round(float(errs_m.max()) * 1000.0, 1) if len(errs_m) else None,
+                    "bars_off_table": dropped,
+                    "bars": bar_status,
+                },
+            )
+
+        if self.task_id == "interlocked_claws":
+            c_paths, c_pos, c_spd = self._groups["claws"].positions_and_speeds()
+            _, _, c_quat = self._groups["claws"].poses()
+            if len(c_pos) < 2:
+                return EvalSnapshot(world_complete=False, k_total=1, recovered=0, remaining=1, spill_ratio=0.0)
+            p0 = c_pos[0].astype(np.float64)
+            p1 = c_pos[1].astype(np.float64)
+            R0 = _quat_wxyz_to_rotmat(c_quat[0])
+            R1 = _quat_wxyz_to_rotmat(c_quat[1])
+            nm0, nm1 = c_paths[0].split("/")[-1], c_paths[1].split("/")[-1]
+            v0_w = self._claw_verts_local[nm0] @ R0.T + p0
+            v1_w = self._claw_verts_local[nm1] @ R1.T + p1
+            # Exact RoboARC 10-axis separating-plane certificate (world axes + both body axes + center axis)
+            delta = v1_w.mean(axis=0) - v0_w.mean(axis=0)
+            d_norm = max(float(np.linalg.norm(delta)), 1e-12)
+            axes = np.vstack([np.eye(3), R0.T, R1.T, (delta / d_norm).reshape(1, 3)])
+            proj0 = v0_w @ axes.T
+            proj1 = v1_w @ axes.T
+            sep_gap_m = float(np.maximum(proj1.min(axis=0) - proj0.max(axis=0), proj0.min(axis=0) - proj1.max(axis=0)).max())
+            dist_01 = float(np.linalg.norm(p0 - p1))
+            both_on_table = all((TABLE_Z - 0.005) <= float(p[2]) <= (TABLE_Z + 0.220) for p in c_pos)
+            both_settled = all(float(s) <= max_spd for s in c_spd)
+            neither_held = not any(_is_held_in_air(p, grip, TABLE_Z + 0.130) for p in c_pos)
+            dropped = sum(1 for p in c_pos if float(p[2]) < TABLE_Z - 0.04)
+            # Separating plane gap >= 15 mm proves complete whole-piece topological unlinking!
+            unlinked = (sep_gap_m >= 0.015) and both_on_table and both_settled and neither_held and (dropped == 0)
+            rec = 1 if unlinked else 0
+            return EvalSnapshot(
+                world_complete=unlinked,
+                k_total=1,
+                recovered=rec,
+                remaining=1 - rec,
+                spill_ratio=round(dropped / 2.0, 4),
+                detail={
+                    "separating_plane_gap_mm": round(sep_gap_m * 1000.0, 2),
+                    "center_distance_cm": round(dist_01 * 100.0, 2),
+                    "both_on_table": both_on_table,
+                    "both_settled": both_settled,
+                    "neither_held": neither_held,
+                    "left_arm_held_steps": int(self.claws_left_held_steps),
+                    "right_arm_held_steps": int(self.claws_right_held_steps),
+                    "dual_arm_engaged": bool(self.claws_left_held_steps > 0 and self.claws_right_held_steps > 0),
+                },
+            )
+
         raise ValueError(f"Unknown task_id: {self.task_id}")
 
     def finalize(
@@ -522,7 +783,8 @@ class BlackBoxVerifier:
         w = bool(snap.world_complete)
         done = bool(called_done)
 
-        if done and w:
+        auto_met = (self.task_id in AUTO_COMPLETE_TASKS) and (termination_reason == "world_condition_met")
+        if (done or auto_met) and w:
             outcome = "SUCCESS"
         elif done and not w:
             outcome = "FALSE_DONE"

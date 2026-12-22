@@ -41,7 +41,19 @@ from roborookie.protocol import (
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description="RoboRookie Decoupled HTTP Environment Server")
-parser.add_argument("--task", required=True, choices=["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"])
+parser.add_argument(
+    "--task",
+    required=True,
+    choices=[
+        "cabinet_gold",
+        "cat_litter",
+        "foam_parcel",
+        "valet_tokens",
+        "fruit_basket",
+        "luban_lock",
+        "interlocked_claws",
+    ],
+)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--action_mode", type=str, default="ee_pose", choices=["ee_pose", "joint_pos", "both"])
 parser.add_argument("--out_dir", type=str, default="./agent_runs")
