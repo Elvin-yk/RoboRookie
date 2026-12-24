@@ -836,7 +836,9 @@ class BlackBoxVerifier:
                 p64, ax_w, spd, _ = by_bid[b]
                 on_table = (TABLE_Z - 0.005) <= float(p64[2]) <= (TABLE_Z + 0.300)
                 settled = spd <= max_spd
-                not_held = not _is_gripper_holding_segment(p64 - half_len * ax_w, p64 + half_len * ax_w, grip)
+                not_held = not _is_gripper_holding_segment(
+                    p64 - half_len * ax_w, p64 + half_len * ax_w, grip, dist_m=0.042
+                )
                 not_held_by_bid[b] = not_held
                 eligible_mask.append(on_table and settled and not_held)
 

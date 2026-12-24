@@ -1773,21 +1773,26 @@ ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_asm, [0.0] * 6)}
 s_pre = ver_l.inspect(grip=open_grip, check_settled=True)
 assert not s_pre.world_complete and s_pre.recovered == 0 and s_pre.completion_rate == 0.0
 
-# Scatter 6 bars parallel on tabletop -> record_step latches Phase-1 disassembly, reassembly progress = 0/6
-q_flat_y = np.array([0.70710678, 0.0, 0.70710678, 0.0])  # rotates Z->X
+# Scatter 6 bars flat & parallel along world +Y spaced 6 cm apart in X -> Phase-1 latches True, reassembly = 0/6
+q_align_y = {
+    "X": [0.70710678, 0.0, 0.0, 0.70710678],   # Rz(+90): X -> Y
+    "Y": [1.0, 0.0, 0.0, 0.0],                 # I: Y -> Y
+    "Z": [0.70710678, 0.70710678, 0.0, 0.0],   # Rx(+90): Z -> -Y
+}
 p_scat = [[(-0.35 + i * 0.06), -0.10, TABLE_Z + 0.024] for i in range(6)]
-ver_l._groups = {"bars": _FakeGroup(bar_paths, p_scat, [[1, 0, 0, 0]] * 6, [0.0] * 6)}
+q_scat = [q_align_y[b["axis"]] for b in bars_meta]
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_scat, q_scat, [0.0] * 6)}
 ver_l.record_step(open_grip)
 assert ver_l.luban_has_disassembled is True
 s_scat = ver_l.inspect(grip=open_grip, check_settled=True)
 assert not s_scat.world_complete and s_scat.recovered == 0
 
 # Unmated flat perpendicular bars lying side-by-side on tabletop must score 0/6 (pair_tol_m guard)
-p_flat_perp = list(p_scat)
-q_flat_perp = [[1, 0, 0, 0]] * 6
-# Put Bar 2 (axis Z -> lay along Y via Rx(90)) and Bar 3 (axis X -> stays along X) at same tabletop Z, 34mm apart
+p_flat_perp = [list(p) for p in p_scat]
+q_flat_perp = [list(q) for q in q_scat]
+# Put Bar 2 (axis Z -> laid along Y) and Bar 3 (axis X -> stays along X) at same tabletop Z, 24mm apart
 p_flat_perp[1] = [0.0, -0.024, TABLE_Z + 0.024]
-q_flat_perp[1] = [0.70710678, 0.70710678, 0.0, 0.0]
+q_flat_perp[1] = q_align_y["Z"]
 p_flat_perp[2] = [0.0, 0.0, TABLE_Z + 0.024]
 q_flat_perp[2] = [1.0, 0.0, 0.0, 0.0]
 ver_l._groups = {"bars": _FakeGroup(bar_paths, p_flat_perp, q_flat_perp, [0.0] * 6)}
@@ -1805,15 +1810,16 @@ for n_asm in (2, 3, 4, 5, 6):
             q_cur.append(q_asm[i])
         else:
             p_cur.append([-0.40 + i * 0.07, 0.18, TABLE_Z + 0.024])
-            q_cur.append([1.0, 0.0, 0.0, 0.0])
+            q_cur.append(q_align_y[b["axis"]])
     ver_l._groups = {"bars": _FakeGroup(bar_paths, p_cur, q_cur, [0.0] * 6)}
     s_n = ver_l.inspect(grip=open_grip, check_settled=True)
     assert s_n.recovered == n_asm, f"Expected {n_asm}/6, got {s_n.recovered}/6 ({s_n.detail})"
     assert s_n.world_complete is (n_asm == 6)
 
-# Still gripping Bar 6 at TABLE_Z + 0.12 (below old 18.5cm threshold) must block world_complete!
+# Still gripping protruding end of Bar 6 at TABLE_Z + 0.12 (below old 18.5cm threshold) must block world_complete!
 ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_asm, [0.0] * 6)}
-tip_on_bar6 = tuple(float(v) for v in p_asm[5])
+bar6_end = p_asm[5] + 0.10 * (R_true @ np.array([0.0, 1.0, 0.0]))
+tip_on_bar6 = tuple(float(v) for v in bar6_end)
 grip_holding_b6 = GripperState((-0.30, -0.30, 1.10), 0.088, tip_on_bar6, 0.047)
 s_held_l = ver_l.inspect(grip=grip_holding_b6, check_settled=True)
 assert not s_held_l.world_complete and s_held_l.recovered == 5, f"Held Bar 6 should block completion: {s_held_l}"
