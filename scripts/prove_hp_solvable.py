@@ -347,18 +347,20 @@ def prove_interlocked_claws(seed: int, out_dir: Path) -> dict:
         )
         prev_p, prev_q = cur_p, cur_q
 
-    # Step 3: Separate wide apart & re-orient flat, then lower gently onto wooden desk!
+    # Step 3: Move each unlinked claw over its dedicated left/right tabletop drop zone and lower gently onto desk!
     z0_tab = float(info["claws"][0]["init_xyz"][2])
     z1_tab = float(info["claws"][1]["init_xyz"][2])
+    lx, ly = info["left_zone"]["center_xy"]
+    rx, ry = info["right_zone"]["center_xy"]
     errs["separate"] = servo_pair(
-        np.array([mx - 0.145, my, TABLE_Z + 0.16]), q0_init,
-        np.array([mx + 0.145, my, TABLE_Z + 0.16]), q1_init,
-        steps=45, banner="Step 4: Separate Both Unlinked M-Claws Apart",
+        np.array([lx, ly, TABLE_Z + 0.16]), q0_init,
+        np.array([rx, ry, TABLE_Z + 0.16]), q1_init,
+        steps=65, banner="Step 4: Move Unlinked M-Claws Over Left & Right Drop Zones",
     )
     errs["lower"] = servo_pair(
-        np.array([mx - 0.145, my, z0_tab + 0.006]), q0_init,
-        np.array([mx + 0.145, my, z1_tab + 0.006]), q1_init,
-        steps=40, banner="Step 5: Lower Unlinked M-Claws onto Wooden Desk",
+        np.array([lx, ly, z0_tab + 0.006]), q0_init,
+        np.array([rx, ry, z1_tab + 0.006]), q1_init,
+        steps=40, banner="Step 5: Lower Unlinked M-Claws into Left & Right Drop Zones",
     )
 
     # Step 4: Release completely to pure gravity & verify BlackBoxVerifier!

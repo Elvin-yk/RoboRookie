@@ -294,6 +294,30 @@ class HarborGpuPoolAndAgentTests(unittest.TestCase):
 
         asyncio.run(test_invocation_and_retry())
 
+    def test_compile_manipulation_and_all_v2_harbor_tasks(self):
+        from harbor.models.task.task import Task
+
+        with tempfile.TemporaryDirectory() as d:
+            out_m = Path(d) / "manip"
+            rc_m = compiler.main(["--tasks", "manipulation", "--seeds", "official", "--output", str(out_m)])
+            self.assertEqual(rc_m, 0)
+            m_dirs = sorted(out_m.iterdir())
+            self.assertEqual(len(m_dirs), 8)
+            self.assertTrue(all(Task.is_valid_dir(td) for td in m_dirs))
+            self.assertEqual(
+                {p.name for p in m_dirs},
+                {
+                    f"roborookie-pilot-standard-{tid}-seed{s}-ee_pose"
+                    for tid in ("luban_lock", "interlocked_claws")
+                    for s in (0, 1, 2, 3)
+                },
+            )
+
+            out_all = Path(d) / "all7"
+            rc_all = compiler.main(["--tasks", "all_v2", "--seeds", "official", "--output", str(out_all)])
+            self.assertEqual(rc_all, 0)
+            self.assertEqual(len(list(out_all.iterdir())), 28)
+
     def test_nanobot_harness_module_entrypoint_runs_cli(self):
         proc = subprocess.run(
             [sys.executable, "-m", "roborookie.nanobot_harness", "--help"],

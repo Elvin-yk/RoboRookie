@@ -85,6 +85,12 @@ HIGH_PRECISION_EVAL_SEEDS: dict[str, tuple[int, ...]] = {
     "interlocked_claws": (0, 1, 2, 3),
 }
 
+# Full 7-task evaluation matrix (5 v1 hidden-state search + 2 topological manipulation tasks).
+ALL_EVAL_SEEDS: dict[str, tuple[int, ...]] = {
+    **OFFICIAL_EVAL_SEEDS,
+    **HIGH_PRECISION_EVAL_SEEDS,
+}
+
 # Fixed-condition tasks whose completion is judged directly once the physical world condition is satisfied
 # (unlike unknown-K hidden-state search tasks where autonomous done() stopping is part of the benchmark).
 AUTO_COMPLETE_TASKS: frozenset[str] = frozenset({"luban_lock", "interlocked_claws"})
@@ -165,12 +171,12 @@ TASK_INSTRUCTIONS: dict[str, str] = {
         "The task is judged complete directly once all 6 bars have been completely disassembled and then reassembled into the stable interlocked Luban Lock on the tabletop."
     ),
     "interlocked_claws": (
-        "Completely separate the two interlocked M-shaped wire claws (coral-orange on the left, ice-cyan on the right) "
-        "resting on the wooden tabletop using both robotic arms together. "
+        "Completely unlink the two interlocked M-shaped wire claws (coral-orange and ice-cyan) "
+        "resting in the center of the wooden tabletop using both robotic arms together, and place them into the two marked drop zones on the left and right sides of the tabletop (one claw in the left zone and the other claw in the right zone). "
         "Each claw has a dedicated flat knurled grasp block (orange alignment band on the coral-orange claw, cyan alignment band on the ice-cyan claw). "
         "Grasp both claws cooperatively, lift and rotate them cleanly through the 3D interlock without forcing, "
-        "and place both separated claws cleanly back down apart from each other on the tabletop. "
-        "The task is judged complete directly once both claws are completely unlinked and resting separately and stably on the tabletop."
+        "and release both separated claws stably inside the left and right tabletop zones. "
+        "The task is judged complete directly once both claws are completely unlinked, released, and resting stably with one claw in the left zone and the other in the right zone."
     ),
 }
 
@@ -224,7 +230,8 @@ SYSTEM_PROMPT_JOINTS = """You are an autonomous dual-arm robot manipulation agen
 
 - Each arm has 6 revolute joints (radians) + 1 parallel gripper opening (meters in [0.0, 0.044]): `[j1, j2, j3, j4, j5, j6, gripper_m]`.
 - Neither episode start nor `set_joints()` sends camera images or robot state automatically. Explicitly call `observe()` whenever you want fresh pure-RGB images (`head`, `left_wrist`, `right_wrist`) and current proprioception.
-- You do NOT know how many targets exist (could be 0 or several). Only call `done()` once you have thoroughly verified completion."""
+- On hidden-target search tasks, you do NOT know how many targets exist (could be 0 or several); only call `done()` once you have thoroughly verified completion.
+- On fixed-goal manipulation tasks (such as puzzles), the episode ends automatically as soon as the physical goal condition is stably satisfied; do NOT call `done()` prematurely while the goal is incomplete."""
 
 ARM_POSE_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -381,8 +388,8 @@ def get_prompt_and_tools(
             "- On hidden-target search tasks, you do NOT know how many hidden targets exist (there could be 0 or several), and the simulator does not tell you whether any remain; call `done(report=...)` only once you have physically verified the task is completely finished.",
             "- The exact hidden target count `K` for this episode is disclosed in the task instruction (including `K = 0` for empty episodes). On hidden-target search tasks, call `done(report=...)` only once you have verified all `K` targets are cleared.",
         ).replace(
-            "- You do NOT know how many targets exist (could be 0 or several). Only call `done()` once you have thoroughly verified completion.",
-            "- The exact hidden target count `K` for this episode is disclosed in the task instruction (including `K = 0`). Only call `done()` once you have verified all `K` targets are cleared.",
+            "- On hidden-target search tasks, you do NOT know how many targets exist (could be 0 or several); only call `done()` once you have thoroughly verified completion.",
+            "- The exact hidden target count `K` for this episode is disclosed in the task instruction (including `K = 0`). On hidden-target search tasks, only call `done()` once you have verified all `K` targets are cleared.",
         )
 
     if canonical_track == "depth_3d":

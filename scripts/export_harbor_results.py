@@ -36,6 +36,8 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from roborookie.protocol import (  # noqa: E402
+    ALL_EVAL_SEEDS,
+    HIGH_PRECISION_EVAL_SEEDS,
     OFFICIAL_EVAL_REPEATS,
     OFFICIAL_EVAL_SEEDS,
     VALID_TRACKS,
@@ -316,7 +318,7 @@ def _parse_task_seed_mode(
             str(summary.get("action_mode") or "ee_pose"),
         )
     task_name = str((result or {}).get("task_name") or trial_dir.name)
-    for tid in OFFICIAL_EVAL_SEEDS:
+    for tid in ALL_EVAL_SEEDS:
         if tid in task_name:
             rest = task_name.split(tid, 1)[1]
             seed = -1
@@ -434,6 +436,7 @@ def export_results(
     hf_upload: bool = False,
     include_video: bool = False,
     init_matrix: bool = False,
+    task_suite: str = "search",
 ) -> tuple[list[dict[str, Any]], Path, Path]:
     """Export all discovered Harbor trials into lightweight summaries in ``out_dir`` and HF-staged ``trials/``.
 
@@ -755,8 +758,19 @@ def export_results(
                     merged["agent"] = merged_agent
                 valid_summaries.append(merged)
 
+        suite_key = task_suite.strip().lower()
+        if suite_key == "search":
+            matrix_seeds = OFFICIAL_EVAL_SEEDS
+        elif suite_key in ("manipulation", "high_precision"):
+            matrix_seeds = HIGH_PRECISION_EVAL_SEEDS
+        elif suite_key in ("all", "all_v2", "full"):
+            matrix_seeds = ALL_EVAL_SEEDS
+        else:
+            raise ValueError(f"Unknown task_suite {task_suite!r}; expected 'search', 'manipulation', or 'all'.")
+        expected_total_episodes = sum(len(s) for s in matrix_seeds.values()) * OFFICIAL_EVAL_REPEATS
+
         if init_matrix:
-            for tid, seeds in OFFICIAL_EVAL_SEEDS.items():
+            for tid, seeds in matrix_seeds.items():
                 for s in seeds:
                     for rep in range(1, OFFICIAL_EVAL_REPEATS + 1):
                         if (tid, s, rep) not in seen_slots:
@@ -777,7 +791,7 @@ def export_results(
                                 }
                             )
 
-        task_order = {t: i for i, t in enumerate(OFFICIAL_EVAL_SEEDS.keys())}
+        task_order = {t: i for i, t in enumerate(ALL_EVAL_SEEDS.keys())}
         rows.sort(
             key=lambda r: (
                 task_order.get(str(r["task_id"]), 99),
@@ -804,7 +818,7 @@ def export_results(
                 harness=harness,
                 action_mode=action_mode,
                 track=canonical_track,
-                status="verified" if len(valid_summaries) >= 60 else "in_progress",
+                status="verified" if len(valid_summaries) >= expected_total_episodes else "in_progress",
                 slug=model_slug,
             )
             (out_dir / "aggregate.json").write_text(json.dumps(agg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -833,16 +847,31 @@ def export_results(
         if agg:
             m = agg["metrics"]
             pt = agg["per_task"]
+            has_manip = (suite_key != "search") or any(pt.get(t) is not None for t in HIGH_PRECISION_EVAL_SEEDS)
+            pt_cols = list(ALL_EVAL_SEEDS.keys()) if has_manip else list(OFFICIAL_EVAL_SEEDS.keys())
+            agg_headers = [
+                "episodes", "sr (%)", "time_weighted_sr", "completion_rate (%)",
+                "false_done (%)", "fail (%)", "empty_stop (%)", "avg_T_sim_s", "avg_T_wall_s",
+                *pt_cols,
+            ]
+            agg_vals = [
+                str(agg["episodes"]),
+                _fmt(m["sr"], 1),
+                _fmt(m["time_weighted_sr"], 3),
+                _fmt(m["completion_rate"], 1),
+                _fmt(m["false_done"], 1),
+                _fmt(m["fail"], 1),
+                _fmt(m["empty_stop"], 1),
+                _fmt(m["avg_t_sim_s"], 1),
+                _fmt(m["avg_t_wall_s"], 1),
+                *[_fmt(pt.get(t), 1) for t in pt_cols],
+            ]
             md += [
                 "## Aggregate Summary",
                 "",
-                "| episodes | sr (%) | time_weighted_sr | completion_rate (%) | false_done (%) | fail (%) | empty_stop (%) | avg_T_sim_s | avg_T_wall_s | cabinet_gold | cat_litter | foam_parcel | valet_tokens | fruit_basket |",
-                "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
-                f"| {agg['episodes']} | {_fmt(m['sr'], 1)} | {_fmt(m['time_weighted_sr'], 3)} | {_fmt(m['completion_rate'], 1)} | "
-                f"{_fmt(m['false_done'], 1)} | {_fmt(m['fail'], 1)} | {_fmt(m['empty_stop'], 1)} | "
-                f"{_fmt(m['avg_t_sim_s'], 1)} | {_fmt(m['avg_t_wall_s'], 1)} | "
-                f"{_fmt(pt['cabinet_gold'], 1)} | {_fmt(pt['cat_litter'], 1)} | {_fmt(pt['foam_parcel'], 1)} | "
-                f"{_fmt(pt['valet_tokens'], 1)} | {_fmt(pt['fruit_basket'], 1)} |",
+                "| " + " | ".join(agg_headers) + " |",
+                "|" + "|".join("---:" for _ in agg_headers) + "|",
+                "| " + " | ".join(agg_vals) + " |",
                 "",
             ]
 
@@ -916,7 +945,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Optional: also stage preview_timelapse.mp4 for HF upload (omitted by default).",
     )
-    p.add_argument("--init_matrix", action="store_true", help="Fill missing official 5x4x3=60 slots as PENDING rows.")
+    p.add_argument("--init_matrix", action="store_true", help="Fill missing official matrix slots as PENDING rows.")
+    p.add_argument(
+        "--suite",
+        default="search",
+        choices=["search", "manipulation", "all"],
+        help="Evaluation task suite for --init_matrix and aggregate columns (default: search).",
+    )
     args = p.parse_args(argv)
 
     rows, csv_path, md_path = export_results(
@@ -935,6 +970,7 @@ def main(argv: list[str] | None = None) -> int:
         hf_upload=args.hf_upload,
         include_video=args.include_video,
         init_matrix=args.init_matrix,
+        task_suite=args.suite,
     )
     print(f"Exported {len(rows)} episode row(s) -> {csv_path} and {md_path}")
     return 0

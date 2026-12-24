@@ -23,6 +23,7 @@ Anti-bug / anti-cheat guards:
 """
 from __future__ import annotations
 
+import itertools
 import json
 import math
 from dataclasses import dataclass, field
@@ -172,6 +173,166 @@ def _is_held_in_air(
             if d < 0.055:
                 return True
     return False
+
+
+def _pt_seg_dist(pt: np.ndarray, a0: np.ndarray, a1: np.ndarray) -> float:
+    """Exact minimum 3D Euclidean distance from point `pt` to line segment `[a0, a1]`."""
+    u = a1 - a0
+    uu = float(np.dot(u, u))
+    if uu < 1e-12:
+        return float(np.linalg.norm(pt - a0))
+    t = max(0.0, min(1.0, float(np.dot(pt - a0, u)) / uu))
+    return float(np.linalg.norm(pt - (a0 + t * u)))
+
+
+def _is_gripper_holding_point(
+    pt_xyz: np.ndarray,
+    grip: GripperState | None,
+    *,
+    dist_m: float = 0.060,
+    width_thresh_m: float = 0.072,
+) -> bool:
+    """Return True if either gripper is closed around `pt_xyz` (height-independent release check)."""
+    if grip is None:
+        return False
+    p = np.asarray(pt_xyz, dtype=np.float64)
+    for tip, width_m in ((grip.left_tip_xyz, grip.left_width_m), (grip.right_tip_xyz, grip.right_width_m)):
+        if width_m < width_thresh_m:
+            if float(np.linalg.norm(p - np.asarray(tip, dtype=np.float64))) < dist_m:
+                return True
+    return False
+
+
+def _is_gripper_holding_segment(
+    a0: np.ndarray,
+    a1: np.ndarray,
+    grip: GripperState | None,
+    *,
+    dist_m: float = 0.055,
+    width_thresh_m: float = 0.072,
+) -> bool:
+    """Return True if either gripper is closed around line segment `[a0, a1]` (height-independent release check)."""
+    if grip is None:
+        return False
+    for tip, width_m in ((grip.left_tip_xyz, grip.left_width_m), (grip.right_tip_xyz, grip.right_width_m)):
+        if width_m < width_thresh_m:
+            if _pt_seg_dist(np.asarray(tip, dtype=np.float64), a0, a1) < dist_m:
+                return True
+    return False
+
+
+def _kabsch_rigid(p_ref: np.ndarray, p_cur: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Compute proper rigid transform `(R, t)` minimizing `||R @ p_ref + t - p_cur||_2`."""
+    c_ref = p_ref.mean(axis=0)
+    c_cur = p_cur.mean(axis=0)
+    H = (p_ref - c_ref).T @ (p_cur - c_cur)
+    U, _, Vt = np.linalg.svd(H)
+    R = Vt.T @ U.T
+    if float(np.linalg.det(R)) < 0.0:
+        Vt[-1, :] *= -1.0
+        R = Vt.T @ U.T
+    t = c_cur - R @ c_ref
+    return R, t
+
+
+def _fit_luban_partial_reassembly(
+    bids: list[int],
+    p_cur: np.ndarray,
+    ax_cur: list[np.ndarray],
+    p_ref: np.ndarray,
+    ax_labels: list[str],
+    axis_map: dict[str, np.ndarray],
+    eligible_mask: list[bool],
+    *,
+    tol_m: float = 0.012,
+    pair_tol_m: float = 0.009,
+    axis_cos_min: float = 0.90,
+) -> tuple[int, np.ndarray, dict[int, bool]]:
+    """Multi-subset rigid Kabsch matcher for fine-grained Luban Lock Phase-2 reassembly progress (0..6 bars).
+
+    Evaluates full 6-bar Kabsch, all C(6,3)=20 non-collinear triples, and orthogonal 2-bar mates
+    (requiring >= 2 distinct orthogonal axis groups so parallel bars lying flat side-by-side score 0/6).
+    """
+    n = len(bids)
+    ax_ref = [axis_map[lbl] for lbl in ax_labels]
+    cands: list[tuple[np.ndarray, np.ndarray]] = [_kabsch_rigid(p_ref, p_cur)]
+
+    # All non-collinear 3-bar subsets
+    for idxs in itertools.combinations(range(n), 3):
+        a3 = p_ref[list(idxs)]
+        b3 = p_cur[list(idxs)]
+        if float(np.linalg.norm(np.cross(a3[1] - a3[0], a3[2] - a3[0]))) > 1e-6:
+            cands.append(_kabsch_rigid(a3, b3))
+
+    # Orthogonal 2-bar pairs (determines 3D orientation from the two perpendicular bar axes)
+    for i, j in itertools.combinations(range(n), 2):
+        if ax_labels[i] == ax_labels[j]:
+            continue
+        ua, ub = ax_cur[i], ax_cur[j]
+        if abs(float(np.dot(ua, ub))) > 0.35:
+            continue
+        ra, rb = ax_ref[i], ax_ref[j]
+        rc = np.cross(ra, rb)
+        M_ref = np.column_stack([ra, rb, rc])
+        for sa in (-1.0, 1.0):
+            for sb in (-1.0, 1.0):
+                va = sa * ua
+                vb = sb * ub - float(np.dot(sb * ub, va)) * va
+                nvb = float(np.linalg.norm(vb))
+                if nvb < 1e-6:
+                    continue
+                vb = vb / nvb
+                vc = np.cross(va, vb)
+                R = np.column_stack([va, vb, vc]) @ M_ref.T
+                t = 0.5 * ((p_cur[i] - R @ p_ref[i]) + (p_cur[j] - R @ p_ref[j]))
+                cands.append((R, t))
+
+    best_cnt = 0
+    best_axes = 0
+    best_err = float("inf")
+    best_R, best_t = cands[0]
+    best_inliers: list[int] = []
+
+    for R, t in cands:
+        errs = np.linalg.norm(p_cur - (p_ref @ R.T + t), axis=1)
+        ax_ok = [abs(float(np.dot(ax_cur[k], R @ ax_ref[k]))) >= axis_cos_min for k in range(n)]
+        inliers = [k for k in range(n) if eligible_mask[k] and float(errs[k]) <= tol_m and ax_ok[k]]
+        if len(inliers) == 2:
+            # Tighter tolerance for 2-bar mates rejects flat perpendicular bars resting unmated on the tabletop
+            if any(float(errs[k]) > pair_tol_m for k in inliers):
+                continue
+        distinct_axes = len({ax_labels[k] for k in inliers})
+        if len(inliers) >= 2 and distinct_axes >= 2:
+            max_e = float(errs[inliers].max())
+            if (len(inliers), distinct_axes, -max_e) > (best_cnt, best_axes, -best_err):
+                best_cnt = len(inliers)
+                best_axes = distinct_axes
+                best_err = max_e
+                best_R, best_t = R, t
+                best_inliers = inliers
+
+    # Refine rigid transform on the winning inlier subset when >= 3 non-collinear bars match
+    if len(best_inliers) >= 3:
+        a_in = p_ref[best_inliers]
+        b_in = p_cur[best_inliers]
+        if int(np.linalg.matrix_rank(a_in - a_in.mean(axis=0))) >= 2:
+            R_ref, t_ref = _kabsch_rigid(a_in, b_in)
+            errs_ref = np.linalg.norm(p_cur - (p_ref @ R_ref.T + t_ref), axis=1)
+            ax_ok_ref = [abs(float(np.dot(ax_cur[k], R_ref @ ax_ref[k]))) >= axis_cos_min for k in range(n)]
+            in_ref = [k for k in range(n) if eligible_mask[k] and float(errs_ref[k]) <= tol_m and ax_ok_ref[k]]
+            if len(in_ref) >= len(best_inliers) and len({ax_labels[k] for k in in_ref}) >= 2:
+                best_R, best_t = R_ref, t_ref
+                best_inliers = in_ref
+                best_cnt = len(in_ref)
+
+    final_errs = np.linalg.norm(p_cur - (p_ref @ best_R.T + best_t), axis=1)
+    final_ax_ok = {
+        bids[k]: abs(float(np.dot(ax_cur[k], best_R @ ax_ref[k]))) >= axis_cos_min
+        for k in range(n)
+    }
+    if best_cnt < 2:
+        return 0, final_errs, final_ax_ok
+    return best_cnt, final_errs, final_ax_ok
 
 
 def _seg_seg_dist(a0: np.ndarray, a1: np.ndarray, b0: np.ndarray, b1: np.ndarray) -> float:
@@ -648,10 +809,10 @@ class BlackBoxVerifier:
             _, _, b_spd = self._groups["bars"].positions_and_speeds()
             bar_meta_by_id = {int(b["id"]): b for b in self.scene_info.get("bars", [])}
             bar_len = float(self.scene_info.get("bar_length_m", 0.240))
-            bar_w = float(self.scene_info.get("bar_width_m", 0.0466))
+            half_len = 0.5 * bar_len - 0.006
             axis_map = {"X": np.array([1.0, 0.0, 0.0]), "Y": np.array([0.0, 1.0, 0.0]), "Z": np.array([0.0, 0.0, 1.0])}
 
-            # Build ordered arrays by bar id (1..6) for pose-invariant rigid Kabsch reassembly check
+            # Build ordered arrays by bar id (1..6) for pose-invariant multi-subset Kabsch reassembly check
             by_bid: dict[int, tuple[np.ndarray, np.ndarray, float, str]] = {}
             dropped = 0
             for pth, pos, quat, spd in zip(b_paths, b_pos, b_quat, b_spd):
@@ -659,53 +820,53 @@ class BlackBoxVerifier:
                 p64 = pos.astype(np.float64)
                 if float(p64[2]) < TABLE_Z - 0.04:
                     dropped += 1
-                ax_local = axis_map[bar_meta_by_id.get(bid, {}).get("axis", "X")]
-                ax_w = _quat_wxyz_to_rotmat(quat) @ ax_local
-                by_bid[bid] = (p64, ax_w, float(spd), bar_meta_by_id.get(bid, {}).get("axis", "X"))
+                ax_lbl = str(bar_meta_by_id.get(bid, {}).get("axis", "X"))
+                ax_w = _quat_wxyz_to_rotmat(quat) @ axis_map[ax_lbl]
+                by_bid[bid] = (p64, ax_w, float(spd), ax_lbl)
 
-            # Rigid Kabsch fit of current bar centers to canonical assembled offsets (invariant to table XY & 3D orientation!)
             bids = sorted(by_bid.keys())
             P_cur = np.asarray([by_bid[b][0] for b in bids], dtype=np.float64)
+            AX_cur = [by_bid[b][1] for b in bids]
+            AX_lbls = [by_bid[b][3] for b in bids]
             P_ref = np.asarray([bar_meta_by_id[b].get("assembled_offset", [0.0, 0.0, 0.0]) for b in bids], dtype=np.float64)
-            c_cur = P_cur.mean(axis=0)
-            c_ref = P_ref.mean(axis=0)
-            H_cov = (P_ref - c_ref).T @ (P_cur - c_cur)
-            U, _, Vt = np.linalg.svd(H_cov)
-            R_fit = Vt.T @ U.T
-            if np.linalg.det(R_fit) < 0:
-                Vt[-1, :] *= -1.0
-                R_fit = Vt.T @ U.T
-            P_aligned = (P_ref - c_ref) @ R_fit.T + c_cur
-            errs_m = np.linalg.norm(P_cur - P_aligned, axis=1)
 
-            # Axis orthogonality & parallelism check: {1,3} //, {2,5} //, {4,6} //, and mutually orthogonal across groups!
-            axes_w = {b: by_bid[b][1] for b in bids}
-            axis_ok_by_bid = {}
+            eligible_mask: list[bool] = []
+            not_held_by_bid: dict[int, bool] = {}
             for b in bids:
-                ax_exp = R_fit @ axis_map[by_bid[b][3]]
-                axis_ok_by_bid[b] = abs(float(np.dot(axes_w[b], ax_exp))) >= 0.90
+                p64, ax_w, spd, _ = by_bid[b]
+                on_table = (TABLE_Z - 0.005) <= float(p64[2]) <= (TABLE_Z + 0.300)
+                settled = spd <= max_spd
+                not_held = not _is_gripper_holding_segment(p64 - half_len * ax_w, p64 + half_len * ax_w, grip)
+                not_held_by_bid[b] = not_held
+                eligible_mask.append(on_table and settled and not_held)
+
+            in_place_count, errs_m, axis_ok_by_bid = _fit_luban_partial_reassembly(
+                bids=bids,
+                p_cur=P_cur,
+                ax_cur=AX_cur,
+                p_ref=P_ref,
+                ax_labels=AX_lbls,
+                axis_map=axis_map,
+                eligible_mask=eligible_mask,
+            )
 
             bar_status = {}
-            in_place_count = 0
             for idx_b, b in enumerate(bids):
-                p64, _, spd, _ = by_bid[b]
-                on_table = float(p64[2]) >= (TABLE_Z - 0.005)
-                settled = spd <= max_spd
-                not_held = not _is_held_in_air(p64, grip, TABLE_Z + 0.185)
-                pos_ok = float(errs_m[idx_b]) <= 0.012
+                p64, _, _, _ = by_bid[b]
+                pos_ok = float(errs_m[idx_b]) <= (0.009 if in_place_count == 2 else 0.012)
                 ax_ok = axis_ok_by_bid[b]
-                ok_bar = on_table and settled and not_held and pos_ok and ax_ok
-                if ok_bar:
-                    in_place_count += 1
+                ok_bar = (in_place_count >= 2) and eligible_mask[idx_b] and pos_ok and ax_ok
                 bar_status[f"LubanBar_{b}"] = {
                     "reassembled": ok_bar,
                     "fit_err_mm": round(float(errs_m[idx_b]) * 1000.0, 1),
                     "axis_ok": ax_ok,
+                    "released": not_held_by_bid[b],
                     "z_cm": round((float(p64[2]) - TABLE_Z) * 100.0, 2),
                 }
 
             reassembled_all = (in_place_count == k_tot) and (dropped == 0)
             w = self.luban_has_disassembled and reassembled_all
+            # Phase 1 disassembly is a binary gate (no partial credit); Phase 2 gives fine-grained 0..6 bar reassembly progress.
             rec = in_place_count if self.luban_has_disassembled else 0
             return EvalSnapshot(
                 world_complete=w,
@@ -717,6 +878,7 @@ class BlackBoxVerifier:
                     "phase1_disassembled": bool(self.luban_has_disassembled),
                     "max_disassembly_peer_mm": round(self.luban_max_min_peer_mm, 1),
                     "phase2_reassembled": bool(reassembled_all),
+                    "phase2_bars_in_place": int(in_place_count),
                     "max_reassembly_err_mm": round(float(errs_m.max()) * 1000.0, 1) if len(errs_m) else None,
                     "bars_off_table": dropped,
                     "bars": bar_status,
@@ -735,7 +897,7 @@ class BlackBoxVerifier:
             nm0, nm1 = c_paths[0].split("/")[-1], c_paths[1].split("/")[-1]
             v0_w = self._claw_verts_local[nm0] @ R0.T + p0
             v1_w = self._claw_verts_local[nm1] @ R1.T + p1
-            # Exact RoboARC 10-axis separating-plane certificate (world axes + both body axes + center axis)
+            # Belt-and-suspenders RoboARC 10-axis separating-plane certificate (world axes + both body axes + center axis)
             delta = v1_w.mean(axis=0) - v0_w.mean(axis=0)
             d_norm = max(float(np.linalg.norm(delta)), 1e-12)
             axes = np.vstack([np.eye(3), R0.T, R1.T, (delta / d_norm).reshape(1, 3)])
@@ -743,12 +905,37 @@ class BlackBoxVerifier:
             proj1 = v1_w @ axes.T
             sep_gap_m = float(np.maximum(proj1.min(axis=0) - proj0.max(axis=0), proj0.min(axis=0) - proj1.max(axis=0)).max())
             dist_01 = float(np.linalg.norm(p0 - p1))
-            both_on_table = all((TABLE_Z - 0.005) <= float(p[2]) <= (TABLE_Z + 0.220) for p in c_pos)
+
+            # Left & Right tabletop drop zones (49 cm inner gap >> 21.3 cm max interlocked span -> physically requires unlinking!)
+            lz = self.scene_info.get("left_zone") or {"center_xy": [-0.34, -0.10], "inner_half_xy": [0.095, 0.100]}
+            rz = self.scene_info.get("right_zone") or {"center_xy": [+0.34, -0.10], "inner_half_xy": [0.095, 0.100]}
+            lx, ly = float(lz["center_xy"][0]), float(lz["center_xy"][1])
+            lhx, lhy = float(lz["inner_half_xy"][0]), float(lz["inner_half_xy"][1])
+            rx, ry = float(rz["center_xy"][0]), float(rz["center_xy"][1])
+            rhx, rhy = float(rz["inner_half_xy"][0]), float(rz["inner_half_xy"][1])
+
+            def _in_zone(p: np.ndarray, cx: float, cy: float, hx: float, hy: float) -> bool:
+                return (abs(float(p[0]) - cx) <= hx) and (abs(float(p[1]) - cy) <= hy)
+
+            in_left = [nm for nm, p in ((nm0, p0), (nm1, p1)) if _in_zone(p, lx, ly, lhx, lhy)]
+            in_right = [nm for nm, p in ((nm0, p0), (nm1, p1)) if _in_zone(p, rx, ry, rhx, rhy)]
+            zones_ok = (len(in_left) == 1) and (len(in_right) == 1) and (in_left[0] != in_right[0])
+
+            # Check release against BOTH each claw's real world grasp-block center AND its body center!
+            by_name = {c["name"]: c for c in self.scene_info.get("claws", [])}
+            released_list = []
+            for nm, p, R in ((nm0, p0, R0), (nm1, p1, R1)):
+                g_off = np.asarray(by_name.get(nm, {}).get("grip_local_pos", [0.0, 0.0, 0.0]), dtype=np.float64)
+                blk_w = p + R @ g_off
+                held = _is_gripper_holding_point(blk_w, grip, dist_m=0.060) or _is_gripper_holding_point(p, grip, dist_m=0.055)
+                released_list.append(not held)
+            both_released = all(released_list)
+
+            both_on_table = all((TABLE_Z - 0.005) <= float(p[2]) <= (TABLE_Z + 0.115) for p in c_pos)
             both_settled = all(float(s) <= max_spd for s in c_spd)
-            neither_held = not any(_is_held_in_air(p, grip, TABLE_Z + 0.130) for p in c_pos)
             dropped = sum(1 for p in c_pos if float(p[2]) < TABLE_Z - 0.04)
-            # Separating plane gap >= 15 mm proves complete whole-piece topological unlinking!
-            unlinked = (sep_gap_m >= 0.015) and both_on_table and both_settled and neither_held and (dropped == 0)
+            # Success requires 1 claw in LeftDropZone + 1 claw in RightDropZone + topological separation + settled & released on tabletop
+            unlinked = zones_ok and (sep_gap_m >= 0.015) and both_on_table and both_settled and both_released and (dropped == 0)
             rec = 1 if unlinked else 0
             return EvalSnapshot(
                 world_complete=unlinked,
@@ -757,11 +944,14 @@ class BlackBoxVerifier:
                 remaining=1 - rec,
                 spill_ratio=round(dropped / 2.0, 4),
                 detail={
+                    "left_zone_claws": in_left,
+                    "right_zone_claws": in_right,
+                    "zones_occupied_1to1": zones_ok,
                     "separating_plane_gap_mm": round(sep_gap_m * 1000.0, 2),
                     "center_distance_cm": round(dist_01 * 100.0, 2),
                     "both_on_table": both_on_table,
                     "both_settled": both_settled,
-                    "neither_held": neither_held,
+                    "both_released": both_released,
                     "left_arm_held_steps": int(self.claws_left_held_steps),
                     "right_arm_held_steps": int(self.claws_right_held_steps),
                     "dual_arm_engaged": bool(self.claws_left_held_steps > 0 and self.claws_right_held_steps > 0),

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Headless Blender 4.2.3 High-Craft PBR OpenUSD Asset Builder for RoboRookie High-Precision Tasks:
   - t07_luban_lock: Classic 6-Piece Hardwood Luban Lock (2.0x scale: 46.6x46.6x240mm chamfered bars, exact 4x4x4
-                    burr topology, 1.40mm sliding clearance, 6 PolyHaven hardwood species, 44x32cm felt mat)
+                    burr topology, 1.40mm sliding clearance, 6 PolyHaven hardwood species, resting on bare tabletop)
   - t08_interlocked_claws: Dual-Arm Watertight M-Shaped Interlocked Wire Claws (derived from MIT-licensed
                     RoboARC interlocked-claws-05-i01, scale=0.68, 3mm surface inset, 30x28x24mm flat grasp pads)
 
@@ -46,34 +46,10 @@ def _save_img_rgba(path: Path, rgba: np.ndarray):
 
 
 def generate_hp_textures():
-    """Generate crisp procedural PBR textures for hazard stripes, brushed steel, knurled grip blocks, felt & tinted woods."""
+    """Generate crisp procedural PBR textures for brushed satin metal, knurled grip blocks & tinted hardwoods."""
     rng = np.random.default_rng(42)
 
-    # A. 45-deg Diagonal Yellow-Black Hazard Stripe (512x512 seamless)
-    S = 512
-    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) / S
-    phase = ((xx + yy) * 4.0) % 1.0
-    # Crisp anti-aliased transition + subtle painted satin micro-grain
-    mask = np.clip((np.minimum(phase, 1.0 - phase) - 0.004) / 0.008, 0.0, 1.0)
-    is_yel = np.where((phase < 0.5), 1.0, 0.0)
-    # Smooth edge at 0.0 and 0.5
-    edge0 = np.clip((phase - 0.494) / 0.012, 0.0, 1.0)
-    edge1 = np.clip((phase - 0.994) / 0.012, 0.0, 1.0)
-    w_blk = np.where(phase < 0.5, edge0, 1.0 - edge1)
-    w_yel = 1.0 - w_blk
-    noise = rng.normal(0.0, 0.012, (S, S)).astype(np.float32)
-    alb = np.ones((S, S, 4), dtype=np.float32)
-    alb[:, :, 0] = np.clip(w_yel * 0.92 + w_blk * 0.055 + noise, 0.0, 1.0)
-    alb[:, :, 1] = np.clip(w_yel * 0.72 + w_blk * 0.058 + noise, 0.0, 1.0)
-    alb[:, :, 2] = np.clip(w_yel * 0.05 + w_blk * 0.062 + noise, 0.0, 1.0)
-    _save_img_rgba(TEX_OUT / "hp_hazard_albedo.png", alb)
-
-    rgh = np.ones((S, S, 4), dtype=np.float32)
-    rv = np.clip(w_yel * 0.28 + w_blk * 0.36 + noise * 1.5, 0.15, 0.6)
-    rgh[:, :, 0] = rgh[:, :, 1] = rgh[:, :, 2] = rv
-    _save_img_rgba(TEX_OUT / "hp_hazard_rough.png", rgh)
-
-    # B. Brushed Satin Metal (fine anisotropic streaks) + tinted anodized slate, cool titanium, warm rose-copper
+    # A. Brushed Satin Metal (fine anisotropic streaks)
     S = 512
     streak = rng.normal(0.0, 1.0, (S, 32)).astype(np.float32)
     streak = np.repeat(streak, S // 32, axis=1)
@@ -82,22 +58,12 @@ def generate_hp_textures():
     br = np.ones((S, S, 4), dtype=np.float32)
     br[:, :, 0] = br[:, :, 1] = br[:, :, 2] = g
     _save_img_rgba(TEX_OUT / "hp_brushed_albedo.png", br)
-    for fname, tint in [
-        ("hp_brushed_dark_albedo.png",     (0.18, 0.19, 0.22)),
-        ("hp_brushed_titanium_albedo.png", (0.74, 0.82, 0.90)),
-        ("hp_brushed_copper_albedo.png",   (0.96, 0.56, 0.34)),
-    ]:
-        tb = np.ones((S, S, 4), dtype=np.float32)
-        tb[:, :, 0] = np.clip(g * tint[0], 0.0, 1.0)
-        tb[:, :, 1] = np.clip(g * tint[1], 0.0, 1.0)
-        tb[:, :, 2] = np.clip(g * tint[2], 0.0, 1.0)
-        _save_img_rgba(TEX_OUT / fname, tb)
     br_r = np.ones((S, S, 4), dtype=np.float32)
     rr = np.clip(0.20 + 0.045 * streak + 0.02 * fine, 0.08, 0.42)
     br_r[:, :, 0] = br_r[:, :, 1] = br_r[:, :, 2] = rr
     _save_img_rgba(TEX_OUT / "hp_brushed_rough.png", br_r)
 
-    # C. Diamond-Knurled Dark Slate Anodized Aluminum (for Dedicated ARX X5 Grasp Blocks!)
+    # B. Diamond-Knurled Dark Slate Anodized Aluminum (for Dedicated ARX X5 Grasp Blocks!)
     S = 512
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) / S
     k1 = np.abs(np.sin(math.pi * 24.0 * (xx + yy)))
@@ -114,22 +80,7 @@ def generate_hp_textures():
     kr[:, :, 0] = kr[:, :, 1] = kr[:, :, 2] = krv
     _save_img_rgba(TEX_OUT / "hp_knurl_rough.png", kr)
 
-    # D. Charcoal Wool Felt Mat Texture (for Luban Lock & Alpha Puzzle presentation trays)
-    S = 512
-    f0 = rng.normal(0.0, 1.0, (S, S)).astype(np.float32)
-    # Multi-scale fiber blur
-    f1 = (np.roll(f0, 1, 0) + np.roll(f0, -1, 0) + np.roll(f0, 1, 1) + np.roll(f0, -1, 1)) * 0.25
-    fv = np.clip(0.16 + 0.025 * f1 + 0.015 * f0, 0.08, 0.28)
-    fa = np.ones((S, S, 4), dtype=np.float32)
-    fa[:, :, 0] = fv * 0.96
-    fa[:, :, 1] = fv * 1.00
-    fa[:, :, 2] = fv * 1.08
-    _save_img_rgba(TEX_OUT / "hp_felt_charcoal_albedo.png", fa)
-    fr = np.ones((S, S, 4), dtype=np.float32)
-    fr[:, :, 0] = fr[:, :, 1] = fr[:, :, 2] = np.clip(0.92 + 0.04 * f1, 0.84, 0.98)
-    _save_img_rgba(TEX_OUT / "hp_felt_charcoal_rough.png", fr)
-
-    # E. 6 Tinted Realistic Hardwood Albedos (derived from PolyHaven 2K Oak & Walnut wood grain!)
+    # C. 6 Tinted Realistic Hardwood Albedos (derived from PolyHaven 2K Oak & Walnut wood grain!)
     def _load_ph_img(ph_name: str, ch: str) -> np.ndarray | None:
         for ext in ("jpg", "png"):
             p = PH_TEX / ph_name / f"{ch}.{ext}"
@@ -613,21 +564,6 @@ def build_luban_lock_assets():
             "assembled_offset_from_lock_center": [round(float(v), 5) for v in bar_ctr],
             "colliders": local_colliders,
         })
-
-    # Low-profile Mitered Walnut & Charcoal Felt Puzzle Presentation Mat (44 x 32 x 1.2 cm)
-    clear_scene()
-    m_frame = make_mat("MatWalnutFrame", TEX_OUT / "hp_wood_walnut_albedo.png", TEX_OUT / "hp_wood_walnut_rough.jpg",
-                       roughness=0.38)
-    m_felt = make_mat("MatCharcoalFelt", TEX_OUT / "hp_felt_charcoal_albedo.png", TEX_OUT / "hp_felt_charcoal_rough.png",
-                      roughness=0.94)
-    W, D, H, rim = 0.44, 0.32, 0.012, 0.014
-    add_beveled_box("MatBase", (W, D, 0.008), (0.0, 0.0, 0.004), bevel=0.0012, mat=m_frame)
-    add_beveled_box("MatFeltPad", (W - 2 * rim, D - 2 * rim, 0.003), (0.0, 0.0, 0.0095), bevel=0.0004, mat=m_felt)
-    add_beveled_box("RimFront", (W, rim, H), (0.0, -D * 0.5 + rim * 0.5, H * 0.5), bevel=0.0015, mat=m_frame)
-    add_beveled_box("RimBack",  (W, rim, H), (0.0, +D * 0.5 - rim * 0.5, H * 0.5), bevel=0.0015, mat=m_frame)
-    add_beveled_box("RimLeft",  (rim, D - 2 * rim, H), (-W * 0.5 + rim * 0.5, 0.0, H * 0.5), bevel=0.0015, mat=m_frame)
-    add_beveled_box("RimRight", (rim, D - 2 * rim, H), (+W * 0.5 - rim * 0.5, 0.0, H * 0.5), bevel=0.0015, mat=m_frame)
-    export_usd(OUT_ROOT / "t07_puzzle_mat.usd")
 
     (OUT_ROOT / "t07_luban_meta.json").write_text(json.dumps(meta_out, indent=2))
     print("[BLENDER-USD] Saved t07_luban_meta.json!", flush=True)

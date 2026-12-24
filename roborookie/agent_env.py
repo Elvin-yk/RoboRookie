@@ -689,6 +689,20 @@ class RoboRookieAgentEnv:
                 "scale": self.scene_info.get("scale"),
                 "surface_inset_mm": self.scene_info.get("surface_inset_mm"),
             }
+            lz = self.scene_info.get("left_zone") or {"name": "LeftDropZone", "center_xy": [-0.34, -0.10], "inner_half_xy": [0.095, 0.100]}
+            rz = self.scene_info.get("right_zone") or {"name": "RightDropZone", "center_xy": [+0.34, -0.10], "inner_half_xy": [0.095, 0.100]}
+            out["delivery_zones"] = {
+                "left": {
+                    "name": lz.get("name", "LeftDropZone"),
+                    "center_xyz": [lz["center_xy"][0], lz["center_xy"][1], round(TABLE_Z, 4)],
+                    "inner_half_xy": lz["inner_half_xy"],
+                },
+                "right": {
+                    "name": rz.get("name", "RightDropZone"),
+                    "center_xyz": [rz["center_xy"][0], rz["center_xy"][1], round(TABLE_Z, 4)],
+                    "inner_half_xy": rz["inner_half_xy"],
+                },
+            }
 
         return out
 

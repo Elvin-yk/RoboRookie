@@ -19,7 +19,19 @@ from unittest.mock import patch
 from isaaclab.app import AppLauncher
 
 p = argparse.ArgumentParser()
-p.add_argument("--task", required=True, choices=["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"])
+p.add_argument(
+    "--task",
+    required=True,
+    choices=[
+        "cabinet_gold",
+        "cat_litter",
+        "foam_parcel",
+        "valet_tokens",
+        "fruit_basket",
+        "luban_lock",
+        "interlocked_claws",
+    ],
+)
 p.add_argument("--seed", type=int, default=0)
 AppLauncher.add_app_launcher_args(p)
 args = p.parse_args()
@@ -41,6 +53,62 @@ else:
     env, info = SCENE_BUILDERS[tid](seed=args.seed, demo_reveal=False)
 
 verifier = BlackBoxVerifier(tid, env.stage, info)
+
+if tid in ("luban_lock", "interlocked_claws"):
+    open_grip = GripperState((-0.3, -0.3, 1.1), 0.088, (0.3, -0.3, 1.1), 0.088)
+    s0 = verifier.inspect(grip=open_grip, check_settled=True)
+    assert not s0.world_complete and s0.recovered == 0, f"{tid} must not start complete: {s0}"
+    fd = verifier.finalize(True, 1.0, 1, "agent_called_done", grip=open_grip)
+    assert fd["outcome"] == "FALSE_DONE", f"{tid} premature done() must be FALSE_DONE: {fd}"
+
+    if tid == "interlocked_claws":
+        rp_c = verifier._groups["claws"].rp
+        assert rp_c is not None
+        c_pos0, c_quat0 = rp_c.get_world_poses()
+        c_pos0 = c_pos0.clone()
+        c_quat0 = c_quat0.clone()
+        lx, ly = info["left_zone"]["center_xy"]
+        rx, ry = info["right_zone"]["center_xy"]
+        # Both in left zone -> False
+        both_left = torch.tensor([[lx - 0.02, ly, TABLE_Z + 0.05], [lx + 0.02, ly, TABLE_Z + 0.05]], device="cuda:0", dtype=torch.float32)
+        rp_c.set_world_poses(positions=both_left, orientations=c_quat0)
+        rp_c.set_velocities(torch.zeros((2, 6), device="cuda:0", dtype=torch.float32))
+        assert not verifier.inspect(grip=open_grip, check_settled=True).world_complete
+        # 1 in left zone, 1 in right zone -> True when released, False while held at grasp block
+        sep_pos = torch.tensor([[lx, ly, float(c_pos0[0, 2])], [rx, ry, float(c_pos0[1, 2])]], device="cuda:0", dtype=torch.float32)
+        rp_c.set_world_poses(positions=sep_pos, orientations=c_quat0)
+        rp_c.set_velocities(torch.zeros((2, 6), device="cuda:0", dtype=torch.float32))
+        s_ok = verifier.inspect(grip=open_grip, check_settled=True)
+        assert s_ok.world_complete and s_ok.recovered == 1, f"interlocked_claws expected complete: {s_ok}"
+        fin_ok = verifier.finalize(False, 10.0, 5, "world_condition_met", grip=open_grip)
+        assert fin_ok["outcome"] == "SUCCESS" and fin_ok["B_success"]
+    else:
+        rp_b = verifier._groups["bars"].rp
+        assert rp_b is not None
+        b_pos0, b_quat0 = rp_b.get_world_poses()
+        b_pos0 = b_pos0.clone()
+        b_quat0 = b_quat0.clone()
+        # Scatter all 6 bars on tabletop -> phase1_disassembled latches True, recovered == 0
+        scat = torch.tensor(
+            [[-0.35 + i * 0.14, -0.05, TABLE_Z + 0.025] for i in range(6)],
+            device="cuda:0",
+            dtype=torch.float32,
+        )
+        rp_b.set_world_poses(positions=scat, orientations=b_quat0)
+        rp_b.set_velocities(torch.zeros((6, 6), device="cuda:0", dtype=torch.float32))
+        verifier.record_step(open_grip)
+        s_dis = verifier.inspect(grip=open_grip, check_settled=True)
+        assert s_dis.detail["phase1_disassembled"] and s_dis.recovered == 0 and not s_dis.world_complete
+        # Restore exact assembled pose -> 6/6, world_complete == True, world_condition_met -> SUCCESS
+        rp_b.set_world_poses(positions=b_pos0, orientations=b_quat0)
+        rp_b.set_velocities(torch.zeros((6, 6), device="cuda:0", dtype=torch.float32))
+        s_re = verifier.inspect(grip=open_grip, check_settled=True)
+        assert s_re.world_complete and s_re.recovered == 6, f"luban_lock expected complete: {s_re}"
+        fin_ok = verifier.finalize(False, 20.0, 10, "world_condition_met", grip=open_grip)
+        assert fin_ok["outcome"] == "SUCCESS" and fin_ok["B_success"]
+
+    print(f"[{tid}] ALL VERIFIER UNIT TESTS PASSED!", flush=True)
+    os._exit(0)
 
 target_group_key = {"cabinet_gold": "gold", "cat_litter": "clumps", "foam_parcel": "cans", "valet_tokens": "tokens", "fruit_basket": "rotten"}[tid]
 tg = verifier._groups[target_group_key]

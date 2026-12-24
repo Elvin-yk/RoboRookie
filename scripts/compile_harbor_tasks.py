@@ -30,6 +30,8 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from roborookie.protocol import (  # noqa: E402
+    ALL_EVAL_SEEDS,
+    HIGH_PRECISION_EVAL_SEEDS,
     OFFICIAL_EVAL_REPEATS,
     OFFICIAL_EVAL_SEEDS,
     PILOT_MAX_CALLS,
@@ -39,7 +41,9 @@ from roborookie.protocol import (  # noqa: E402
     normalize_track,
 )
 
-ALL_TASKS: tuple[str, ...] = tuple(OFFICIAL_EVAL_SEEDS.keys())
+SEARCH_TASKS: tuple[str, ...] = tuple(OFFICIAL_EVAL_SEEDS.keys())
+MANIPULATION_TASKS: tuple[str, ...] = tuple(HIGH_PRECISION_EVAL_SEEDS.keys())
+ALL_TASKS: tuple[str, ...] = tuple(ALL_EVAL_SEEDS.keys())
 
 TASK_DESCRIPTIONS: dict[str, str] = {
     "cabinet_gold": "Search the 3x3 drawer cabinet, place every hidden gold bar onto the wooden tray, then call done().",
@@ -47,6 +51,8 @@ TASK_DESCRIPTIONS: dict[str, str] = {
     "foam_parcel": "Search the foam-filled shipping box, place every hidden soup can onto the round placemat while limiting spill, then call done().",
     "valet_tokens": "Search the cluttered valet tray, place every hidden brass token into the wooden bowl, then call done().",
     "fruit_basket": "Inspect the fruit basket, move healthy apples to the crate as needed, discard every spoiled apple into the waste bin with zero false discards, then call done().",
+    "luban_lock": "Completely disassemble all 6 bars of the hardwood Luban Lock on the tabletop, then reassemble them into the stable interlocked lock (auto-completes once satisfied).",
+    "interlocked_claws": "Cooperatively unlink the two interlocked M-shaped wire claws and place one in the left tabletop drop zone and the other in the right drop zone (auto-completes once satisfied).",
 }
 
 _COLLECT_PY = (
@@ -331,7 +337,7 @@ def compile_tasks(
         if task_id not in ALL_TASKS:
             raise ValueError(f"Unknown task {task_id!r}; expected one of {ALL_TASKS}")
         if seeds is None:
-            task_seeds = list(OFFICIAL_EVAL_SEEDS[task_id])
+            task_seeds = list(ALL_EVAL_SEEDS[task_id])
         elif isinstance(seeds, dict):
             task_seeds = list(seeds[task_id])
         else:
@@ -461,7 +467,11 @@ def build_job_yaml(
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Compile RoboRookie tasks for native Harbor 0.28.0 evaluation.")
-    p.add_argument("--tasks", default="all", help="Comma-separated task names or 'all'.")
+    p.add_argument(
+        "--tasks",
+        default="all",
+        help="Comma-separated task names, 'all' (v1 5 search tasks), 'manipulation' (2 topological manipulation tasks), or 'all_v2' (all 7 tasks).",
+    )
     p.add_argument(
         "--seeds",
         default="official",
@@ -537,7 +547,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.max_no_phys is not None and args.max_no_phys < 0:
         p.error("--max_no_phys must be >= 0 (0 disables)")
 
-    tasks = list(ALL_TASKS) if args.tasks.strip() == "all" else [t.strip() for t in args.tasks.split(",") if t.strip()]
+    raw_tasks = args.tasks.strip()
+    if raw_tasks == "all":
+        tasks = list(SEARCH_TASKS)
+    elif raw_tasks in ("manipulation", "high_precision"):
+        tasks = list(MANIPULATION_TASKS)
+    elif raw_tasks in ("all_v2", "full"):
+        tasks = list(ALL_TASKS)
+    else:
+        tasks = [t.strip() for t in raw_tasks.split(",") if t.strip()]
     raw_seeds = args.seeds.strip().lower()
     seeds: list[int] | None = None if raw_seeds == "official" else [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
     paths = compile_tasks(

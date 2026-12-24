@@ -17,12 +17,50 @@ from roborookie.core import TABLE_Z
 from roborookie.domestic_env import (
     CUSTOM_USD,
     DomesticSceneBuilder,
+    bind_pbr_material,
     create_physics_material,
+    create_uv_box_mesh,
     fix_blender_usd_normal_maps,
     strip_descendant_physics,
 )
 
 PAIR_CENTER_XY = (0.0, -0.13)
+# Dedicated left & right tabletop placement zones (19x20 cm each; 49 cm inner edge gap >> 21.3 cm max interlocked span).
+LEFT_ZONE_CENTER_XY = (-0.34, -0.10)
+RIGHT_ZONE_CENTER_XY = (+0.34, -0.10)
+ZONE_HALF_XY = (0.095, 0.100)
+
+
+def _add_flush_drop_zone(
+    stage: Usd.Stage,
+    prim_prefix: str,
+    center_xy: tuple[float, float],
+    half_xy: tuple[float, float],
+    rim_color: tuple[float, float, float],
+    pad_mat: UsdShade.Material,
+    rim_mat: UsdShade.Material,
+):
+    """Add a flush (<1 mm, zero-collider) visual target drop zone directly on the tabletop."""
+    cx, cy = float(center_xy[0]), float(center_xy[1])
+    hx, hy = float(half_xy[0]), float(half_xy[1])
+    sx, sy = 2.0 * hx, 2.0 * hy
+    bw = 0.007  # 7 mm crisp border strip
+    # Subtle recessed matte interior pad (0.6 mm thin, flush on walnut tabletop)
+    create_uv_box_mesh(
+        stage,
+        f"{prim_prefix}/Pad",
+        (sx - 2.0 * bw, sy - 2.0 * bw, 0.0006),
+        (cx, cy, TABLE_Z + 0.0003),
+        pad_mat,
+        uv_tile_m=0.40,
+        collider=False,
+    )
+    # 4 crisp colored perimeter strips (0.9 mm thin, zero collider so claws slide smoothly)
+    z_rim = TABLE_Z + 0.00045
+    create_uv_box_mesh(stage, f"{prim_prefix}/RimFront", (sx, bw, 0.0009), (cx, cy - hy + 0.5 * bw, z_rim), rim_mat, collider=False)
+    create_uv_box_mesh(stage, f"{prim_prefix}/RimBack", (sx, bw, 0.0009), (cx, cy + hy - 0.5 * bw, z_rim), rim_mat, collider=False)
+    create_uv_box_mesh(stage, f"{prim_prefix}/RimLeft", (bw, sy - 2.0 * bw, 0.0009), (cx - hx + 0.5 * bw, cy, z_rim), rim_mat, collider=False)
+    create_uv_box_mesh(stage, f"{prim_prefix}/RimRight", (bw, sy - 2.0 * bw, 0.0009), (cx + hx - 0.5 * bw, cy, z_rim), rim_mat, collider=False)
 
 
 def _apply_sdf_collider(
@@ -114,6 +152,23 @@ def build_interlocked_claws_scene(
     pmat_metal = create_physics_material(stage, "/World/Looks/MClawMetalPhysMat", 0.28, 0.22, 0.02, "average")
     pmat_grip = create_physics_material(stage, "/World/Looks/MClawGripPhysMat", 3.4, 3.0, 0.0, "max")
 
+    # Visual-only flush target drop zones on left & right sides of the walnut tabletop (puzzle center stays bare wood!)
+    mat_zone_pad = bind_pbr_material(
+        stage, "/World/Looks/MClawZonePadMat", diffuse_tint=(0.20, 0.22, 0.25), roughness=0.82, metallic=0.0
+    )
+    mat_left_rim = bind_pbr_material(
+        stage, "/World/Looks/MClawLeftRimMat", diffuse_tint=(0.88, 0.40, 0.20), roughness=0.38, metallic=0.05
+    )
+    mat_right_rim = bind_pbr_material(
+        stage, "/World/Looks/MClawRightRimMat", diffuse_tint=(0.14, 0.68, 0.80), roughness=0.38, metallic=0.05
+    )
+    _add_flush_drop_zone(
+        stage, "/World/Task/LeftDropZone", LEFT_ZONE_CENTER_XY, ZONE_HALF_XY, (0.88, 0.40, 0.20), mat_zone_pad, mat_left_rim
+    )
+    _add_flush_drop_zone(
+        stage, "/World/Task/RightDropZone", RIGHT_ZONE_CENTER_XY, ZONE_HALF_XY, (0.14, 0.68, 0.80), mat_zone_pad, mat_right_rim
+    )
+
     mx, my = PAIR_CENTER_XY
     if int(seed) == 0:
         yaw_deg = 0.0
@@ -136,9 +191,9 @@ def build_interlocked_claws_scene(
         q_tab = np.asarray(cspec["quat_wxyz"], dtype=np.float64)
 
         if demo_reveal:
-            # Show both claws cleanly unlinked side-by-side on the tabletop
-            x_sep = -0.135 if cid == 0 else +0.135
-            pos_w = np.array([mx + x_sep, my, TABLE_Z + float(p_tab[2]) + z_clear], dtype=np.float64)
+            # Show both claws cleanly unlinked resting inside the left and right drop zones
+            z_xy = LEFT_ZONE_CENTER_XY if cid == 0 else RIGHT_ZONE_CENTER_XY
+            pos_w = np.array([z_xy[0], z_xy[1], TABLE_Z + float(p_tab[2]) + z_clear], dtype=np.float64)
             quat_w = q_tab.copy()
         else:
             p_rot = R_yaw @ p_tab
@@ -224,6 +279,16 @@ def build_interlocked_claws_scene(
         "scale": float(tspec.get("scale", 0.68)),
         "surface_inset_mm": round(float(tspec.get("surface_inset_m", 0.003)) * 1000.0, 2),
         "claws": claw_infos,
+        "left_zone": {
+            "name": "LeftDropZone",
+            "center_xy": [LEFT_ZONE_CENTER_XY[0], LEFT_ZONE_CENTER_XY[1]],
+            "inner_half_xy": [ZONE_HALF_XY[0], ZONE_HALF_XY[1]],
+        },
+        "right_zone": {
+            "name": "RightDropZone",
+            "center_xy": [RIGHT_ZONE_CENTER_XY[0], RIGHT_ZONE_CENTER_XY[1]],
+            "inner_half_xy": [ZONE_HALF_XY[0], ZONE_HALF_XY[1]],
+        },
         "meta_file": "t08_mclaw_meta.json",
     }
     return env, info

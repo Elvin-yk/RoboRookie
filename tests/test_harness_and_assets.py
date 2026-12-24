@@ -1703,6 +1703,231 @@ for tid in ("luban_lock", "interlocked_claws"):
     subprocess.run([sys.executable, "-c", probe], cwd=str(REPO_ROOT), check=True)
 
 
+def test_luban_lock_and_interlocked_claws_verifier_rules():
+    pytest.importorskip("numpy")
+    import subprocess
+
+    probe = r"""
+import json, math, sys, types
+from pathlib import Path
+import numpy as np
+
+for mod_name in ("pxr", "isaacsim", "isaacsim.core", "isaacsim.core.prims", "roborookie.core"):
+    sys.modules[mod_name] = types.ModuleType(mod_name)
+sys.modules["pxr"].Usd = object
+sys.modules["isaacsim.core.prims"].RigidPrim = object
+sys.modules["roborookie.core"].TABLE_Z = 0.765
+
+from roborookie.verifier import BlackBoxVerifier, GripperState
+
+TABLE_Z = 0.765
+open_grip = GripperState((-0.30, -0.30, 1.10), 0.088, (0.30, -0.30, 1.10), 0.088)
+
+class _FakeGroup:
+    def __init__(self, paths, pos, quat, spd):
+        self.paths = list(paths)
+        self._pos = np.asarray(pos, dtype=np.float32)
+        self._quat = np.asarray(quat, dtype=np.float32)
+        self._spd = np.asarray(spd, dtype=np.float32)
+    def poses(self):
+        return self.paths, self._pos, self._quat
+    def positions_and_speeds(self):
+        return self.paths, self._pos, self._spd
+
+# --- 1. Luban Lock: binary Phase-1 gate + fine-grained Phase-2 reassembly (0,2,3,4,5,6) + height-independent release ---
+u = 0.024
+bars_meta = [
+    {"id": 1, "name": "Cherry",       "axis": "X", "assembled_offset": [0.0, 0.0, +u]},
+    {"id": 2, "name": "Walnut",       "axis": "Z", "assembled_offset": [0.0, -u, 0.0]},
+    {"id": 3, "name": "HoneyOak",     "axis": "X", "assembled_offset": [0.0, 0.0, -u]},
+    {"id": 4, "name": "Maple",        "axis": "Y", "assembled_offset": [-u, 0.0, 0.0]},
+    {"id": 5, "name": "SmokedWalnut", "axis": "Z", "assembled_offset": [0.0, +u, 0.0]},
+    {"id": 6, "name": "RosewoodKey",  "axis": "Y", "assembled_offset": [+u, 0.0, 0.0]},
+]
+bar_paths = [f"/World/Task/LubanBar_{b['id']}" for b in bars_meta]
+
+def _rot_z_quat(deg):
+    r = math.radians(deg)
+    return np.array([math.cos(0.5 * r), 0.0, 0.0, math.sin(0.5 * r)], dtype=np.float64)
+
+def _rot_z_mat(deg):
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+
+ver_l = object.__new__(BlackBoxVerifier)
+ver_l.task_id = "luban_lock"
+ver_l.k_total = 6
+ver_l.scene_info = {"bars": bars_meta, "bar_length_m": 0.240, "bar_width_m": 0.0466}
+ver_l.luban_has_disassembled = False
+ver_l.luban_max_min_peer_mm = 0.0
+
+R_true = _rot_z_mat(37.0)
+q_true = _rot_z_quat(37.0)
+ctr_true = np.array([0.12, -0.05, TABLE_Z + 0.1205], dtype=np.float64)
+p_asm = [ctr_true + R_true @ np.asarray(b["assembled_offset"]) for b in bars_meta]
+q_asm = [q_true for _ in bars_meta]
+
+# Phase 1 not yet passed -> assembled pose gives 0/6, world_complete=False
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_asm, [0.0] * 6)}
+s_pre = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_pre.world_complete and s_pre.recovered == 0 and s_pre.completion_rate == 0.0
+
+# Scatter 6 bars parallel on tabletop -> record_step latches Phase-1 disassembly, reassembly progress = 0/6
+q_flat_y = np.array([0.70710678, 0.0, 0.70710678, 0.0])  # rotates Z->X
+p_scat = [[(-0.35 + i * 0.06), -0.10, TABLE_Z + 0.024] for i in range(6)]
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_scat, [[1, 0, 0, 0]] * 6, [0.0] * 6)}
+ver_l.record_step(open_grip)
+assert ver_l.luban_has_disassembled is True
+s_scat = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_scat.world_complete and s_scat.recovered == 0
+
+# Unmated flat perpendicular bars lying side-by-side on tabletop must score 0/6 (pair_tol_m guard)
+p_flat_perp = list(p_scat)
+q_flat_perp = [[1, 0, 0, 0]] * 6
+# Put Bar 2 (axis Z -> lay along Y via Rx(90)) and Bar 3 (axis X -> stays along X) at same tabletop Z, 34mm apart
+p_flat_perp[1] = [0.0, -0.024, TABLE_Z + 0.024]
+q_flat_perp[1] = [0.70710678, 0.70710678, 0.0, 0.0]
+p_flat_perp[2] = [0.0, 0.0, TABLE_Z + 0.024]
+q_flat_perp[2] = [1.0, 0.0, 0.0, 0.0]
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_flat_perp, q_flat_perp, [0.0] * 6)}
+s_perp = ver_l.inspect(grip=open_grip, check_settled=True)
+assert s_perp.recovered == 0 and not s_perp.world_complete, f"Flat unmated bars should be 0/6, got {s_perp}"
+
+# Incremental reassembly: 2, 3, 4, 5, 6 bars in rotated lock pose while remaining bars sit far away
+order = [2, 3, 4, 1, 5, 6]
+for n_asm in (2, 3, 4, 5, 6):
+    asm_set = set(order[:n_asm])
+    p_cur, q_cur = [], []
+    for i, b in enumerate(bars_meta):
+        if b["id"] in asm_set:
+            p_cur.append(p_asm[i])
+            q_cur.append(q_asm[i])
+        else:
+            p_cur.append([-0.40 + i * 0.07, 0.18, TABLE_Z + 0.024])
+            q_cur.append([1.0, 0.0, 0.0, 0.0])
+    ver_l._groups = {"bars": _FakeGroup(bar_paths, p_cur, q_cur, [0.0] * 6)}
+    s_n = ver_l.inspect(grip=open_grip, check_settled=True)
+    assert s_n.recovered == n_asm, f"Expected {n_asm}/6, got {s_n.recovered}/6 ({s_n.detail})"
+    assert s_n.world_complete is (n_asm == 6)
+
+# Still gripping Bar 6 at TABLE_Z + 0.12 (below old 18.5cm threshold) must block world_complete!
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_asm, [0.0] * 6)}
+tip_on_bar6 = tuple(float(v) for v in p_asm[5])
+grip_holding_b6 = GripperState((-0.30, -0.30, 1.10), 0.088, tip_on_bar6, 0.047)
+s_held_l = ver_l.inspect(grip=grip_holding_b6, check_settled=True)
+assert not s_held_l.world_complete and s_held_l.recovered == 5, f"Held Bar 6 should block completion: {s_held_l}"
+
+# --- 2. Interlocked Claws: left/right drop zones + separating-plane + grasp-block release ---
+spec = json.loads((Path("scripts/assets_src/mclaw/mclaw_tabletop_spec.json")).read_text())
+claw_infos = []
+verts_local = {}
+for cid in (0, 1):
+    cs = spec[f"claw_{cid}"]
+    claw_infos.append({
+        "name": f"Claw_{cid}",
+        "grip_local_pos": cs["grip_local_pos"],
+    })
+    # Bounding cube corners covering the real claw extent (~17cm)
+    verts_local[f"Claw_{cid}"] = np.array([
+        [sx * 0.07, sy * 0.08, sz * 0.04]
+        for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)
+    ], dtype=np.float64)
+
+ver_c = object.__new__(BlackBoxVerifier)
+ver_c.task_id = "interlocked_claws"
+ver_c.k_total = 1
+ver_c.scene_info = {
+    "claws": claw_infos,
+    "left_zone": {"name": "LeftDropZone", "center_xy": [-0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+    "right_zone": {"name": "RightDropZone", "center_xy": [+0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+}
+ver_c._claw_verts_local = verts_local
+ver_c.claws_left_held_steps = 10
+ver_c.claws_right_held_steps = 10
+
+c_paths = ["/World/Task/Claw_0", "/World/Task/Claw_1"]
+q_id = [[1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]
+
+# Interlocked in center -> False
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.04, -0.13, TABLE_Z + 0.046], [0.07, -0.09, TABLE_Z + 0.046]], q_id, [0.0, 0.0])}
+assert not ver_c.inspect(grip=open_grip, check_settled=True).world_complete
+
+# Both placed in left zone -> False
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.36, -0.10, TABLE_Z + 0.046], [-0.30, -0.10, TABLE_Z + 0.046]], q_id, [0.0, 0.0])}
+assert not ver_c.inspect(grip=open_grip, check_settled=True).world_complete
+
+# 1 in left zone + 1 in right zone (both normal and swapped order) -> True
+for p_pair in (
+    [[-0.34, -0.10, TABLE_Z + 0.046], [+0.34, -0.10, TABLE_Z + 0.046]],
+    [[+0.34, -0.10, TABLE_Z + 0.046], [-0.34, -0.10, TABLE_Z + 0.046]],
+):
+    ver_c._groups = {"claws": _FakeGroup(c_paths, p_pair, q_id, [0.0, 0.0])}
+    sc = ver_c.inspect(grip=open_grip, check_settled=True)
+    assert sc.world_complete and sc.recovered == 1 and sc.detail["zones_occupied_1to1"]
+
+# Gripping Claw_1 at its REAL grasp-block offset (9.0 cm from Claw_1 center!) -> must reject!
+p_c1 = np.array([+0.34, -0.10, TABLE_Z + 0.046], dtype=np.float64)
+blk1_w = p_c1 + np.asarray(claw_infos[1]["grip_local_pos"], dtype=np.float64)
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.34, -0.10, TABLE_Z + 0.046], p_c1.tolist()], q_id, [0.0, 0.0])}
+grip_blk1 = GripperState((-0.30, -0.30, 1.10), 0.088, tuple(float(v) for v in blk1_w), 0.028)
+sc_held = ver_c.inspect(grip=grip_blk1, check_settled=True)
+assert not sc_held.world_complete and not sc_held.detail["both_released"], f"Grasp-block grip must block: {sc_held}"
+
+# Floating in mid-air above right zone -> must reject!
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.34, -0.10, TABLE_Z + 0.046], [+0.34, -0.10, TABLE_Z + 0.16]], q_id, [0.0, 0.0])}
+sc_air = ver_c.inspect(grip=open_grip, check_settled=True)
+assert not sc_air.world_complete and not sc_air.detail["both_on_table"]
+"""
+    subprocess.run([sys.executable, "-c", probe], cwd=str(REPO_ROOT), check=True)
+
+
+def test_leaderboard_and_export_support_manipulation_and_7task_suites(tmp_path: Path):
+    from scripts import export_harbor_results as exp
+    from scripts import summarize_leaderboard as sl
+
+    # 1. Summarize mixed 7-task results cleanly
+    summaries = [
+        {"task_id": "cabinet_gold", "seed": 0, "outcome": "SUCCESS", "B_success": True, "W_world_complete": True, "K_total": 1, "recovered": 1, "sim_time_s": 60.0, "spill_ratio": 0.0},
+        {"task_id": "luban_lock", "seed": 0, "outcome": "FAIL", "B_success": False, "W_world_complete": False, "K_total": 6, "recovered": 3, "completion_rate": 0.5, "sim_time_s": 120.0, "spill_ratio": 0.0},
+        {"task_id": "interlocked_claws", "seed": 0, "outcome": "SUCCESS", "B_success": True, "W_world_complete": True, "K_total": 1, "recovered": 1, "completion_rate": 1.0, "sim_time_s": 40.0, "spill_ratio": 0.0},
+    ]
+    entry = sl.aggregate_summaries(summaries, model_id="TestVLM", track="standard")
+    assert entry["per_task"]["cabinet_gold"] == 100.0
+    assert entry["per_task"]["luban_lock"] == 0.0
+    assert entry["per_task"]["interlocked_claws"] == 100.0
+    assert entry["suite_metrics"]["search_sr"] == 100.0
+    assert entry["suite_metrics"]["manipulation_sr"] == 50.0
+    md = sl.render_markdown_table({"tracks": {"standard": {"entries": [entry]}}}, track="standard", include_per_task=True)
+    assert "Luban Lock" in md and "Interlocked Claws" in md
+
+    # 2. Export matrix supports manipulation (24 rows) and all (84 rows) suites cleanly
+    rows_m, _, _ = exp.export_results(
+        jobs_dirs=[],
+        out_dir=tmp_path / "manip",
+        model_name="TestVLM",
+        model_slug="test-vlm",
+        track="standard",
+        init_matrix=True,
+        task_suite="manipulation",
+    )
+    assert len(rows_m) == 24
+    assert {r["task_id"] for r in rows_m} == {"luban_lock", "interlocked_claws"}
+
+    rows_all, _, _ = exp.export_results(
+        jobs_dirs=[],
+        out_dir=tmp_path / "all7",
+        model_name="TestVLM",
+        model_slug="test-vlm",
+        track="standard",
+        init_matrix=True,
+        task_suite="all",
+    )
+    assert len(rows_all) == 84
+    assert {"luban_lock", "interlocked_claws", "cabinet_gold"} <= {r["task_id"] for r in rows_all}
+
+
+
 
 
 
