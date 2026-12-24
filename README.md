@@ -257,7 +257,7 @@ Join our community groups to discuss evaluations, submit new models, share VR te
     <td align="center" valign="top">
       <strong>WeChat (微信)</strong><br/>
       Scan to join<br/>
-      <sub>Valid until 2026-12-24</sub>
+      <sub>Valid until 2027-01-01</sub>
     </td>
     <td align="center" valign="top">
       <strong>RedNote (小红书)</strong><br/>
