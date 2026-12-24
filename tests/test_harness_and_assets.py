@@ -1824,6 +1824,47 @@ grip_holding_b6 = GripperState((-0.30, -0.30, 1.10), 0.088, tip_on_bar6, 0.047)
 s_held_l = ver_l.inspect(grip=grip_holding_b6, check_settled=True)
 assert not s_held_l.world_complete and s_held_l.recovered == 5, f"Held Bar 6 should block completion: {s_held_l}"
 
+# Wrong 3D notch orientation attacks (rolled/flipped bars at exact assembled centers!) must be rejected,
+# while true symmetries (Bar 1 Rz(180), Bar 6 roll 90) must be accepted!
+def _q_mul(a, b):
+    w1, x1, y1, z1 = a; w2, x2, y2, z2 = b
+    return np.array([
+        w1*w2 - x1*x2 - y1*y2 - z1*z2,
+        w1*x2 + x1*w2 + y1*z2 - z1*y2,
+        w1*y2 - x1*z2 + y1*w2 + z1*x2,
+        w1*z2 + x1*y2 - y1*x2 + z1*w2,
+    ], dtype=np.float64)
+
+q_rx180 = np.array([0.0, 1.0, 0.0, 0.0])
+q_rz90  = np.array([0.70710678, 0.0, 0.0, 0.70710678])
+q_rz180 = np.array([0.0, 0.0, 0.0, 1.0])
+q_ry90  = np.array([0.70710678, 0.0, 0.70710678, 0.0])
+
+# Bar 2 rolled 90 deg around Z -> notches wrong -> must reject!
+q_bad_b2 = list(q_asm); q_bad_b2[1] = _q_mul(q_true, q_rz90)
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_bad_b2, [0.0] * 6)}
+s_bad_b2 = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_bad_b2.world_complete and s_bad_b2.recovered == 5
+
+# Bar 1 flipped upside-down (Rx(180)) -> notch faces +Z instead of -Z -> must reject!
+q_bad_b1 = list(q_asm); q_bad_b1[0] = _q_mul(q_true, q_rx180)
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_bad_b1, [0.0] * 6)}
+s_bad_b1 = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_bad_b1.world_complete and s_bad_b1.recovered == 5
+
+# Bar 1 true symmetry Rz(180) and Bar 6 rolled 90 deg around Y -> must BOTH be accepted!
+q_sym = list(q_asm); q_sym[0] = _q_mul(q_true, q_rz180); q_sym[5] = _q_mul(q_true, q_ry90)
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_sym, [0.0] * 6)}
+s_sym = ver_l.inspect(grip=open_grip, check_settled=True)
+assert s_sym.world_complete and s_sym.recovered == 6
+
+# Partially extracted key bar (16 mm sticking out) must NOT be masked by global Kabsch shift!
+p_out16 = [p.copy() for p in p_asm]
+p_out16[5] = p_asm[5] - 0.016 * (R_true @ np.array([0.0, 1.0, 0.0]))
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_out16, q_asm, [0.0] * 6)}
+s_out16 = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_out16.world_complete and s_out16.recovered == 5
+
 # --- 2. Interlocked Claws: left/right drop zones + separating-plane + grasp-block release ---
 spec = json.loads((Path("scripts/assets_src/mclaw/mclaw_tabletop_spec.json")).read_text())
 claw_infos = []

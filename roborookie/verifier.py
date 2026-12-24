@@ -235,57 +235,139 @@ def _kabsch_rigid(p_ref: np.ndarray, p_cur: np.ndarray) -> tuple[np.ndarray, np.
     return R, t
 
 
+# Exact proper 3D rotational symmetry groups SO(3)_sym(bar_id) for the 6 classic Luban Lock bars
+# (proven exhaustively over all 24 octahedral rotations of the 4x4x4 burr voxel geometry):
+#   - Bars 2, 3, 4, 5: completely asymmetric -> unique orientation {I}
+#   - Bar 1 (Cherry, X): 180-deg symmetry about +Z only -> {I, diag(-1, -1, 1)}
+#   - Bar 6 (RosewoodKey, Y): solid rectangular bar -> all 8 proper 90-deg rotations preserving the Y axis line
+_LUBAN_BAR_SYMS_RAW: dict[int, tuple[tuple[tuple[float, float, float], ...], ...]] = {
+    1: (
+        ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+        ((-1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
+    ),
+    2: (((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),),
+    3: (((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),),
+    4: (((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),),
+    5: (((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),),
+    6: (
+        ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+        ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0)),
+        ((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)),
+        ((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
+        ((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)),
+        ((0.0, 0.0, 1.0), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0)),
+        ((-1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
+        ((0.0, 0.0, -1.0), (0.0, -1.0, 0.0), (-1.0, 0.0, 0.0)),
+    ),
+}
+_LUBAN_BAR_SYMS_CACHE: dict[int, tuple[np.ndarray, ...]] = {}
+
+
+def _luban_bar_syms(bid: int) -> tuple[np.ndarray, ...]:
+    cached = _LUBAN_BAR_SYMS_CACHE.get(bid)
+    if cached is None:
+        raw = _LUBAN_BAR_SYMS_RAW.get(bid, _LUBAN_BAR_SYMS_RAW[2])
+        cached = tuple(np.asarray(m, dtype=np.float64) for m in raw)
+        _LUBAN_BAR_SYMS_CACHE[bid] = cached
+    return cached
+
+
+def _bar_rot_trace_max(R_cur: np.ndarray, R_lock: np.ndarray, bid: int) -> tuple[float, np.ndarray]:
+    """Return `(max_trace, best_S)` matching `R_cur` against `R_lock @ S` over bar `bid`'s exact SO(3) symmetry group."""
+    best_tr = -4.0
+    syms = _luban_bar_syms(bid)
+    best_S = syms[0]
+    for S in syms:
+        tr = float(np.trace((R_lock @ S).T @ R_cur))
+        if tr > best_tr:
+            best_tr = tr
+            best_S = S
+    return best_tr, best_S
+
+
+def _project_so3(M: np.ndarray) -> np.ndarray:
+    """Nearest proper rotation matrix in SO(3) via polar SVD."""
+    U, _, Vt = np.linalg.svd(M)
+    R = U @ Vt
+    if float(np.linalg.det(R)) < 0.0:
+        U[:, -1] *= -1.0
+        R = U @ Vt
+    return R
+
+
 def _fit_luban_partial_reassembly(
     bids: list[int],
     p_cur: np.ndarray,
-    ax_cur: list[np.ndarray],
+    R_cur: list[np.ndarray],
     p_ref: np.ndarray,
     ax_labels: list[str],
-    axis_map: dict[str, np.ndarray],
     eligible_mask: list[bool],
     *,
-    tol_m: float = 0.012,
-    pair_tol_m: float = 0.009,
-    axis_cos_min: float = 0.90,
+    tol_m: float = 0.009,
+    rel_tol_m: float = 0.012,
+    max_rot_err_deg: float = 18.0,
 ) -> tuple[int, np.ndarray, dict[int, bool]]:
-    """Multi-subset rigid Kabsch matcher for fine-grained Luban Lock Phase-2 reassembly progress (0..6 bars).
+    """Symmetry-aware SO(3) multi-hypothesis matcher for Luban Lock Phase-2 reassembly progress (0..6 bars).
 
-    Evaluates full 6-bar Kabsch, all C(6,3)=20 non-collinear triples, and orthogonal 2-bar mates
-    (requiring >= 2 distinct orthogonal axis groups so parallel bars lying flat side-by-side score 0/6).
+    Verifies BOTH 3D bar center alignment AND exact 3D notch orientation modulo each bar's true voxel
+    symmetry group (`_LUBAN_BAR_SYMS`), plus pairwise relative displacement (`<= rel_tol_m`) so:
+      - upside-down / rolled / wrong-notch bars are strictly rejected;
+      - random messy 3D piles produce ~0% false positives;
+      - a partially extracted key bar (e.g. >12 mm out) cannot be masked by global Kabsch centroid shift;
+      - valid 2..6 bar partial & full assemblies in any 3D tabletop resting orientation score accurately.
     """
     n = len(bids)
-    ax_ref = [axis_map[lbl] for lbl in ax_labels]
-    cands: list[tuple[np.ndarray, np.ndarray]] = [_kabsch_rigid(p_ref, p_cur)]
+    min_trace = 1.0 + 2.0 * math.cos(math.radians(max_rot_err_deg))
 
-    # All non-collinear 3-bar subsets
+    # Build candidate lock frames `(R_lock, t_lock)`:
+    # 1. Exact single-bar 3D pose hypotheses from every notched bar (1..5), plus Bar 6 symmetries
+    cands: list[tuple[np.ndarray, np.ndarray]] = []
+    for k in range(n):
+        if not eligible_mask[k]:
+            continue
+        bid = bids[k]
+        for S in _luban_bar_syms(bid):
+            R_c = R_cur[k] @ S.T
+            t_c = p_cur[k] - R_c @ p_ref[k]
+            cands.append((R_c, t_c))
+
+    # 2. Full 6-bar Kabsch + all C(6,3)=20 non-collinear triples (averages out small clearance noise)
+    cands.append(_kabsch_rigid(p_ref, p_cur))
     for idxs in itertools.combinations(range(n), 3):
+        if not all(eligible_mask[idx] for idx in idxs):
+            continue
         a3 = p_ref[list(idxs)]
         b3 = p_cur[list(idxs)]
         if float(np.linalg.norm(np.cross(a3[1] - a3[0], a3[2] - a3[0]))) > 1e-6:
             cands.append(_kabsch_rigid(a3, b3))
 
-    # Orthogonal 2-bar pairs (determines 3D orientation from the two perpendicular bar axes)
-    for i, j in itertools.combinations(range(n), 2):
-        if ax_labels[i] == ax_labels[j]:
-            continue
-        ua, ub = ax_cur[i], ax_cur[j]
-        if abs(float(np.dot(ua, ub))) > 0.35:
-            continue
-        ra, rb = ax_ref[i], ax_ref[j]
-        rc = np.cross(ra, rb)
-        M_ref = np.column_stack([ra, rb, rc])
-        for sa in (-1.0, 1.0):
-            for sb in (-1.0, 1.0):
-                va = sa * ua
-                vb = sb * ub - float(np.dot(sb * ub, va)) * va
-                nvb = float(np.linalg.norm(vb))
-                if nvb < 1e-6:
-                    continue
-                vb = vb / nvb
-                vc = np.cross(va, vb)
-                R = np.column_stack([va, vb, vc]) @ M_ref.T
-                t = 0.5 * ((p_cur[i] - R @ p_ref[i]) + (p_cur[j] - R @ p_ref[j]))
-                cands.append((R, t))
+    def _eval_cand(R: np.ndarray, t: np.ndarray) -> tuple[list[int], np.ndarray, list[bool]]:
+        errs = np.linalg.norm(p_cur - (p_ref @ R.T + t), axis=1)
+        rot_ok = [_bar_rot_trace_max(R_cur[k], R, bids[k])[0] >= min_trace for k in range(n)]
+        raw_in = [k for k in range(n) if eligible_mask[k] and float(errs[k]) <= tol_m and rot_ok[k]]
+        # Enforce pairwise relative displacement <= rel_tol_m across the matched cluster
+        if len(raw_in) >= 2:
+            # Greedily prune the worst offender if any pair exceeds rel_tol_m
+            inliers = list(raw_in)
+            while len(inliers) >= 2:
+                worst_k = None
+                worst_d = rel_tol_m
+                for a_i in range(len(inliers)):
+                    ka = inliers[a_i]
+                    for b_i in range(a_i + 1, len(inliers)):
+                        kb = inliers[b_i]
+                        d_rel = float(
+                            np.linalg.norm((p_cur[ka] - p_cur[kb]) - R @ (p_ref[ka] - p_ref[kb]))
+                        )
+                        if d_rel > worst_d:
+                            worst_d = d_rel
+                            worst_k = ka if float(errs[ka]) >= float(errs[kb]) else kb
+                if worst_k is None:
+                    break
+                inliers.remove(worst_k)
+        else:
+            inliers = raw_in
+        return inliers, errs, rot_ok
 
     best_cnt = 0
     best_axes = 0
@@ -294,15 +376,20 @@ def _fit_luban_partial_reassembly(
     best_inliers: list[int] = []
 
     for R, t in cands:
-        errs = np.linalg.norm(p_cur - (p_ref @ R.T + t), axis=1)
-        ax_ok = [abs(float(np.dot(ax_cur[k], R @ ax_ref[k]))) >= axis_cos_min for k in range(n)]
-        inliers = [k for k in range(n) if eligible_mask[k] and float(errs[k]) <= tol_m and ax_ok[k]]
-        if len(inliers) == 2:
-            # Tighter tolerance for 2-bar mates rejects flat perpendicular bars resting unmated on the tabletop
-            if any(float(errs[k]) > pair_tol_m for k in inliers):
-                continue
+        inliers, errs, _ = _eval_cand(R, t)
         distinct_axes = len({ax_labels[k] for k in inliers})
         if len(inliers) >= 2 and distinct_axes >= 2:
+            # Refine frame by averaging the inlier rotations + translations so small jitter cancels cleanly!
+            M_sum = np.zeros((3, 3), dtype=np.float64)
+            for k in inliers:
+                _, S_k = _bar_rot_trace_max(R_cur[k], R, bids[k])
+                M_sum += R_cur[k] @ S_k.T
+            R_avg = _project_so3(M_sum)
+            t_avg = np.mean([p_cur[k] - R_avg @ p_ref[k] for k in inliers], axis=0)
+            in_ref, errs_ref, _ = _eval_cand(R_avg, t_avg)
+            if len(in_ref) >= len(inliers) and len({ax_labels[k] for k in in_ref}) >= 2:
+                R, t, inliers, errs = R_avg, t_avg, in_ref, errs_ref
+                distinct_axes = len({ax_labels[k] for k in inliers})
             max_e = float(errs[inliers].max())
             if (len(inliers), distinct_axes, -max_e) > (best_cnt, best_axes, -best_err):
                 best_cnt = len(inliers)
@@ -311,28 +398,11 @@ def _fit_luban_partial_reassembly(
                 best_R, best_t = R, t
                 best_inliers = inliers
 
-    # Refine rigid transform on the winning inlier subset when >= 3 non-collinear bars match
-    if len(best_inliers) >= 3:
-        a_in = p_ref[best_inliers]
-        b_in = p_cur[best_inliers]
-        if int(np.linalg.matrix_rank(a_in - a_in.mean(axis=0))) >= 2:
-            R_ref, t_ref = _kabsch_rigid(a_in, b_in)
-            errs_ref = np.linalg.norm(p_cur - (p_ref @ R_ref.T + t_ref), axis=1)
-            ax_ok_ref = [abs(float(np.dot(ax_cur[k], R_ref @ ax_ref[k]))) >= axis_cos_min for k in range(n)]
-            in_ref = [k for k in range(n) if eligible_mask[k] and float(errs_ref[k]) <= tol_m and ax_ok_ref[k]]
-            if len(in_ref) >= len(best_inliers) and len({ax_labels[k] for k in in_ref}) >= 2:
-                best_R, best_t = R_ref, t_ref
-                best_inliers = in_ref
-                best_cnt = len(in_ref)
-
-    final_errs = np.linalg.norm(p_cur - (p_ref @ best_R.T + best_t), axis=1)
-    final_ax_ok = {
-        bids[k]: abs(float(np.dot(ax_cur[k], best_R @ ax_ref[k]))) >= axis_cos_min
-        for k in range(n)
-    }
+    final_inliers, final_errs, final_rot_ok = _eval_cand(best_R, best_t)
+    final_ok_by_bid = {bids[k]: (k in final_inliers and best_cnt >= 2) for k in range(n)}
     if best_cnt < 2:
-        return 0, final_errs, final_ax_ok
-    return best_cnt, final_errs, final_ax_ok
+        return 0, final_errs, final_ok_by_bid
+    return len(final_inliers), final_errs, final_ok_by_bid
 
 
 def _seg_seg_dist(a0: np.ndarray, a1: np.ndarray, b0: np.ndarray, b1: np.ndarray) -> float:
@@ -812,8 +882,8 @@ class BlackBoxVerifier:
             half_len = 0.5 * bar_len - 0.006
             axis_map = {"X": np.array([1.0, 0.0, 0.0]), "Y": np.array([0.0, 1.0, 0.0]), "Z": np.array([0.0, 0.0, 1.0])}
 
-            # Build ordered arrays by bar id (1..6) for pose-invariant multi-subset Kabsch reassembly check
-            by_bid: dict[int, tuple[np.ndarray, np.ndarray, float, str]] = {}
+            # Build ordered arrays by bar id (1..6) for symmetry-aware SO(3) multi-hypothesis reassembly check
+            by_bid: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray, float, str]] = {}
             dropped = 0
             for pth, pos, quat, spd in zip(b_paths, b_pos, b_quat, b_spd):
                 bid = int(pth.split("_")[-1])
@@ -821,19 +891,20 @@ class BlackBoxVerifier:
                 if float(p64[2]) < TABLE_Z - 0.04:
                     dropped += 1
                 ax_lbl = str(bar_meta_by_id.get(bid, {}).get("axis", "X"))
-                ax_w = _quat_wxyz_to_rotmat(quat) @ axis_map[ax_lbl]
-                by_bid[bid] = (p64, ax_w, float(spd), ax_lbl)
+                R_b = _quat_wxyz_to_rotmat(quat)
+                ax_w = R_b @ axis_map[ax_lbl]
+                by_bid[bid] = (p64, R_b, ax_w, float(spd), ax_lbl)
 
             bids = sorted(by_bid.keys())
             P_cur = np.asarray([by_bid[b][0] for b in bids], dtype=np.float64)
-            AX_cur = [by_bid[b][1] for b in bids]
-            AX_lbls = [by_bid[b][3] for b in bids]
+            R_cur = [by_bid[b][1] for b in bids]
+            AX_lbls = [by_bid[b][4] for b in bids]
             P_ref = np.asarray([bar_meta_by_id[b].get("assembled_offset", [0.0, 0.0, 0.0]) for b in bids], dtype=np.float64)
 
             eligible_mask: list[bool] = []
             not_held_by_bid: dict[int, bool] = {}
             for b in bids:
-                p64, ax_w, spd, _ = by_bid[b]
+                p64, _, ax_w, spd, _ = by_bid[b]
                 on_table = (TABLE_Z - 0.005) <= float(p64[2]) <= (TABLE_Z + 0.300)
                 settled = spd <= max_spd
                 not_held = not _is_gripper_holding_segment(
@@ -842,26 +913,22 @@ class BlackBoxVerifier:
                 not_held_by_bid[b] = not_held
                 eligible_mask.append(on_table and settled and not_held)
 
-            in_place_count, errs_m, axis_ok_by_bid = _fit_luban_partial_reassembly(
+            in_place_count, errs_m, ok_by_bid = _fit_luban_partial_reassembly(
                 bids=bids,
                 p_cur=P_cur,
-                ax_cur=AX_cur,
+                R_cur=R_cur,
                 p_ref=P_ref,
                 ax_labels=AX_lbls,
-                axis_map=axis_map,
                 eligible_mask=eligible_mask,
             )
 
             bar_status = {}
             for idx_b, b in enumerate(bids):
-                p64, _, _, _ = by_bid[b]
-                pos_ok = float(errs_m[idx_b]) <= (0.009 if in_place_count == 2 else 0.012)
-                ax_ok = axis_ok_by_bid[b]
-                ok_bar = (in_place_count >= 2) and eligible_mask[idx_b] and pos_ok and ax_ok
+                p64, _, _, _, _ = by_bid[b]
+                ok_bar = bool(ok_by_bid[b])
                 bar_status[f"LubanBar_{b}"] = {
                     "reassembled": ok_bar,
                     "fit_err_mm": round(float(errs_m[idx_b]) * 1000.0, 1),
-                    "axis_ok": ax_ok,
                     "released": not_held_by_bid[b],
                     "z_cm": round((float(p64[2]) - TABLE_Z) * 100.0, 2),
                 }
