@@ -375,7 +375,11 @@ def test_issue8_asset_check_detects_missing_can_and_repairs(tmp_path: Path):
     assert "robots/x5/ARX.usd" in rels
     assert "robots/x5/X5A.urdf" in rels
     assert "robots/x5/curobo.yml" in rels
-    assert len(manifest["files"]) == 1246
+    assert "custom_usd/t07_luban_bar_1.usd" in rels
+    assert "custom_usd/t07_luban_meta.json" in rels
+    assert "custom_usd/t08_mclaw_0.usd" in rels
+    assert "custom_usd/t08_mclaw_meta.json" in rels
+    assert len(manifest["files"]) == 1270
 
     # Mini manifest test for fast verification & repair via local HTTP /resolve/ server
     mini_manifest = tmp_path / "mini_manifest.json"

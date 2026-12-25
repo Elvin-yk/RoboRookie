@@ -1,0 +1,54 @@
+{
+  "task_id": "interlocked_claws",
+  "outcome": "SUCCESS",
+  "B_success": true,
+  "W_world_complete": true,
+  "FR_overclaim": false,
+  "called_done": false,
+  "termination_reason": "world_condition_met",
+  "K_total": 1,
+  "recovered": 1,
+  "remaining": 0,
+  "completion_rate": 1.0,
+  "spill_ratio": 0.0,
+  "false_discard": 0,
+  "first_clear_sim_s": 73.6,
+  "first_clear_call": 0,
+  "post_clear_sim_s": 0.0,
+  "post_clear_calls": 1,
+  "detail": {
+    "left_zone_claws": [
+      "Claw_0"
+    ],
+    "right_zone_claws": [
+      "Claw_1"
+    ],
+    "zones_occupied_1to1": true,
+    "separating_plane_gap_mm": 499.24,
+    "center_distance_cm": 67.9,
+    "both_on_table": true,
+    "both_settled": true,
+    "both_released": true,
+    "left_arm_held_steps": 1164,
+    "right_arm_held_steps": 1102,
+    "dual_arm_engaged": true
+  },
+  "seed": 0,
+  "action_mode": "ee_pose",
+  "track": "privileged",
+  "sim_time_s": 73.6,
+  "limits": {
+    "sim_seconds": 300.0,
+    "api_turns": 1000,
+    "consecutive_non_physical": 30
+  },
+  "calls_used": 1,
+  "observe_calls": 1,
+  "action_calls": 103,
+  "done_report": "",
+  "agent": {
+    "mode": "oracle_demo",
+    "oracle": "interlocked_claws",
+    "seed": 0
+  }
+}

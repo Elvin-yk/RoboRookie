@@ -31,9 +31,17 @@ jobs:
           from pathlib import Path
           m = json.loads(Path('roborookie/assets_manifest.json').read_text())
           assert m['repo'] == 'Elvinky/RoboRookie-Assets', m['repo']
-          assert m['total_files'] == len(m['files']) == 1246, (m['total_files'], len(m['files']))
+          assert m['total_files'] == len(m['files']) == 1270, (m['total_files'], len(m['files']))
           rels = {r for r, _ in m['files']}
-          assert {'robots/x5/ARX.usd', 'robots/x5/X5A.urdf', 'robots/x5/curobo.yml'} <= rels
+          assert {
+              'robots/x5/ARX.usd',
+              'robots/x5/X5A.urdf',
+              'robots/x5/curobo.yml',
+              'custom_usd/t07_luban_bar_1.usd',
+              'custom_usd/t07_luban_meta.json',
+              'custom_usd/t08_mclaw_0.usd',
+              'custom_usd/t08_mclaw_meta.json',
+          } <= rels
           print(f'Manifest OK: {m[\"repo\"]}@{m[\"revision\"][:12]} ({m[\"total_files\"]} files)')
           "
 

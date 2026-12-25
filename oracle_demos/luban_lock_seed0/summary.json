@@ -1,0 +1,83 @@
+{
+  "task_id": "luban_lock",
+  "outcome": "SUCCESS",
+  "B_success": true,
+  "W_world_complete": true,
+  "FR_overclaim": false,
+  "called_done": false,
+  "termination_reason": "world_condition_met",
+  "K_total": 6,
+  "recovered": 6,
+  "remaining": 0,
+  "completion_rate": 1.0,
+  "spill_ratio": 0.0,
+  "false_discard": 0,
+  "first_clear_sim_s": 321.5,
+  "first_clear_call": 0,
+  "post_clear_sim_s": 0.0,
+  "post_clear_calls": 1,
+  "detail": {
+    "phase1_disassembled": true,
+    "max_disassembly_peer_mm": 48.2,
+    "phase2_reassembled": true,
+    "phase2_bars_in_place": 6,
+    "max_reassembly_err_mm": 1.9,
+    "bars_off_table": 0,
+    "bars": {
+      "LubanBar_1": {
+        "reassembled": true,
+        "fit_err_mm": 1.6,
+        "released": true,
+        "z_cm": 11.67
+      },
+      "LubanBar_2": {
+        "reassembled": true,
+        "fit_err_mm": 0.9,
+        "released": true,
+        "z_cm": 9.39
+      },
+      "LubanBar_3": {
+        "reassembled": true,
+        "fit_err_mm": 1.1,
+        "released": true,
+        "z_cm": 11.7
+      },
+      "LubanBar_4": {
+        "reassembled": true,
+        "fit_err_mm": 1.2,
+        "released": true,
+        "z_cm": 11.93
+      },
+      "LubanBar_5": {
+        "reassembled": true,
+        "fit_err_mm": 1.9,
+        "released": true,
+        "z_cm": 14.19
+      },
+      "LubanBar_6": {
+        "reassembled": true,
+        "fit_err_mm": 1.9,
+        "released": true,
+        "z_cm": 11.95
+      }
+    }
+  },
+  "seed": 0,
+  "action_mode": "ee_pose",
+  "track": "privileged",
+  "sim_time_s": 321.5,
+  "limits": {
+    "sim_seconds": null,
+    "api_turns": null,
+    "consecutive_non_physical": null
+  },
+  "calls_used": 1,
+  "observe_calls": 1,
+  "action_calls": 464,
+  "done_report": "",
+  "agent": {
+    "mode": "oracle_demo",
+    "oracle": "luban_lock",
+    "seed": 0
+  }
+}

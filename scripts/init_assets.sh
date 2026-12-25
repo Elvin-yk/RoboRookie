@@ -15,7 +15,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 HF_REPO_ID="${HF_REPO_ID:-Elvinky/RoboRookie-Assets}"
 # Pinned release commit on Elvinky/RoboRookie-Assets (override via --revision or HF_REVISION)
-HF_REVISION="${HF_REVISION:-5d74aa73793c85e4159287685bc7069752dfd5da}"
+HF_REVISION="${HF_REVISION:-6def7bd1fc47ec696ac007d1c77610dd1880b21f}"
 TARGET_DIR="${ROBOROOKIE_ASSETS_DIR:-${REPO_ROOT}/assets}"
 SIM_PYTHON=""
 MAX_WORKERS="${HF_MAX_WORKERS:-6}"
@@ -120,7 +120,7 @@ fi
 
 # Strict full-manifest completeness & byte-size verification with automatic /resolve/ fallback.
 # Catches silent partial snapshot_download returns (e.g. HF/hf-mirror HTTP 429 returning exit 0 with 3/52 SimReady dirs).
-echo "[init_assets] Verifying complete canonical asset manifest (1246 files)..."
+echo "[init_assets] Verifying complete canonical asset manifest (1270 files)..."
 if ! PYTHONPATH="${REPO_ROOT}:${PYTHONPATH:-}" "${CHECK_PY}" -m roborookie.assets_check \
     --dir "${TARGET_DIR}" --strict-size; then
   echo "[init_assets] Incomplete assets detected; repairing missing/truncated files directly via /resolve/${HF_REVISION}/..."
