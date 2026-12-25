@@ -32,6 +32,7 @@
 
 ## News
 
+- **[2026-12-25]** Added two new dual-arm **Topological Manipulation** tasks — **Luban Lock** (`luban_lock`, 6-piece hardwood burr full disassembly & reassembly) and **Interlocked Claws** (`interlocked_claws`, cooperative 3D wire-claw unlinking) — along with updated `896 MB` (`1,270` files) manifest-verified OpenUSD assets on [`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets) and reproducible real-physics Oracle replay demos (`7/7 SUCCESS`, archived under [`oracle_demos/`](oracle_demos/)).
 - **[2026-12-16]** We release the **[RoboRookie paper](https://arxiv.org/abs/2612.26252)** on arXiv.
 - **[2026-12-15]** Added full 3-track evaluation for **GPT-6.3 Astra** (`68.3%` Standard SR, #1 on the [Leaderboard](#leaderboard)).
 - **[2026-12-12]** We officially release **RoboRookie** — code, `877 MB` manifest-verified OpenUSD + `ARX X5` assets ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)), containerized [Harbor evaluation harness](docs/HARBOR_EVAL.md), Meta Quest 3S 6-DoF VR teleoperation, and the initial Frontier Agent Leaderboard.
@@ -45,13 +46,15 @@ Most manipulation benchmarks evaluate action execution on tidy tables with known
 | Dimension | Conventional Tabletop Benchmarks | **RoboRookie** |
 | :--- | :--- | :--- |
 | **Evaluation Focus** | Built mostly for policy/VLA training, typically with train splits or per-task pipelines | **Eval-Only for Generalist Agents**: zero train/dev split; one fixed system runs all tasks out of the box (hosted APIs or local models) |
-| **Scene & Task Realism** | Clean tabletops with isolated blocks or mugs | **5 realistic everyday domestic tasks** in lived-in rooms (PolyHaven HDRIs + NVIDIA SimReady & Blender PBR OpenUSD) |
-| **Hidden Completion State** | Known target counts and states; simulator auto-stops on physical success | **Unknown `K ≥ 0`** (incl. `K = 0` empty episodes); simulator **never auto-stops** or reveals progress—agents must search, verify, and call `done()` |
-| **Setup Footprint** | Tens of GBs, brittle multi-hour setup | **Compact & Self-Contained**: 5 high-signal tasks, single `877 MB` verified HF asset bundle (`1,246` files incl. `ARX X5` robot), `uv sync` client in seconds |
+| **Scene & Task Realism** | Clean tabletops with isolated blocks or mugs | **5 realistic domestic hidden-state search tasks** in lived-in rooms + **2 dual-arm topological manipulation tasks** (PolyHaven HDRIs + NVIDIA SimReady & Blender PBR OpenUSD) |
+| **Hidden Completion State** | Known target counts and states; simulator auto-stops on physical success | **Unknown `K ≥ 0`** on the 5 search tasks (incl. `K = 0` empty episodes; simulator **never auto-stops**—agents must search, verify, and call `done()`), plus 2 fixed-goal topological puzzles with strict physical auto-complete |
+| **Setup Footprint** | Tens of GBs, brittle multi-hour setup | **Compact & Self-Contained**: 7 high-signal tasks, single `896 MB` verified HF asset bundle (`1,270` files incl. `ARX X5` robot), `uv sync` client in seconds |
 
 ---
 
 ## Tasks
+
+### Hidden-State Search Tasks (5 Tasks · Unknown `K ≥ 0` · Explicit `done()`)
 
 | Task | Hidden Targets (`K`) | Agent Prompt |
 | :--- | :---: | :--- |
@@ -60,6 +63,15 @@ Most manipulation benchmarks evaluate action execution on tidy tables with known
 | Foam Parcel | `0–5` soup cans | Search through the packing foam inside the open cardboard shipping box. Find EVERY hidden tomato soup can buried inside and place it onto the woven round placemat on the right side of the table, while avoiding excessive foam spillage onto the table. You do not know how many cans are buried (there could be 0 or several). Only after you are certain no cans remain in the box, call done(). |
 | Valet Tokens | `0–6` thick tokens | Search through the cluttered walnut valet tray on the table. Find EVERY thick antique brass token/coin hidden beneath the everyday objects and place it into the round wooden bowl on the right. You do not know how many brass tokens are hidden (there could be 0 or several). Only after you are certain no brass tokens remain in the tray, call done(). |
 | Fruit Basket | `0–5` rotten apples | Inspect all apples in the central wicker fruit basket from top to bottom. Move healthy apples into the empty slatted wooden crate on the left as needed to check lower layers, and place EVERY spoiled or rotten apple (mold, dark brown rot, splits, shriveled skin, or wormholes) into the dark waste bin on the right. Do NOT discard healthy apples into the waste bin. You do not know how many spoiled apples are inside (there could be 0 or several). Only after you are certain no spoiled apples remain in the wicker basket, call done(). |
+
+### Topological Manipulation Tasks (2 New Tasks · Fixed Goal · Auto-Complete)
+
+Unlike the 5 hidden-state search tasks above, these two bimanual tasks have fixed, directly verifiable physical goals and auto-complete (`world_condition_met -> SUCCESS`) the instant the verifier condition is satisfied; calling `done()` prematurely still scores `FALSE_DONE`.
+
+| Task | Completion Criteria | Agent Prompt |
+| :--- | :--- | :--- |
+| **Luban Lock** (`luban_lock`, [oracle](oracle_demos/luban_lock_seed0/keyframes_sheet.jpg)) | **Phase 1**: completely disassemble all 6 hardwood bars on the tabletop (every bar pair centerline distance `≥ 42.6 mm`, 0 dropped). **Phase 2**: reassemble all 6 bars into a tightly interlocked lock on the tabletop with exact `SO(3)` notch symmetry (center err `≤ 9 mm`, pairwise err `≤ 12 mm`, angle `≤ 18°`), settled and both grippers released (`≥ 42 mm`). | Completely disassemble AND then reassemble the 6-piece hardwood Luban Lock (burr puzzle) resting on the wooden tabletop. First, identify the unlocked key bar (the reddish-brown rosewood straight bar), extract it and completely disassemble all 6 wooden bars so every piece is separated on the tabletop. Second, after all 6 pieces have been completely disassembled and separated, reassemble all 6 wooden bars back into the complete, tightly interlocked 6-piece Luban Lock resting stably on the tabletop without dropping any piece off the table. The task is judged complete directly once all 6 bars have been completely disassembled and then reassembled into the stable interlocked Luban Lock on the tabletop. |
+| **Interlocked Claws** (`interlocked_claws`, [oracle](oracle_demos/interlocked_claws_seed0/keyframes_sheet.jpg)) | Topologically unlink both M-shaped wire claws (`≥ 15 mm` 10-axis separating-plane vertex gap), place 1 claw inside `LeftDropZone` and the other inside `RightDropZone` (`49 cm` inner gap), both settled on the tabletop and both grippers released. | Completely unlink the two interlocked M-shaped wire claws (coral-orange and ice-cyan) resting in the center of the wooden tabletop using both robotic arms together, and place them into the two marked drop zones on the left and right sides of the tabletop (one claw in the left zone and the other claw in the right zone). Each claw has a dedicated flat knurled grasp block (orange alignment band on the coral-orange claw, cyan alignment band on the ice-cyan claw). Grasp both claws cooperatively, lift and rotate them cleanly through the 3D interlock without forcing, and release both separated claws stably inside the left and right tabletop zones. The task is judged complete directly once both claws are completely unlinked, released, and resting stably with one claw in the left zone and the other in the right zone. |
 
 ---
 
@@ -144,7 +156,7 @@ Prerequisites: Linux with an NVIDIA GPU, [Isaac Sim 5.1](https://developer.nvidi
 
 #### 1. Clone & Download Assets
 
-All scene OpenUSD assets and dual `ARX X5` robot files (`877 MB`, 1,246 files) live on Hugging Face ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)):
+All scene OpenUSD assets and dual `ARX X5` robot files (`896 MB`, 1,270 files) live on Hugging Face ([`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets)):
 
 ```bash
 git clone https://github.com/Elvin-yk/RoboRookie.git && cd RoboRookie
@@ -182,18 +194,26 @@ Step directly into any RoboRookie scene in first-person stereo 3D and control bo
 
 ## Oracle Replay Demos
 
-Reproducible privileged oracle controllers (`scripts/oracle_demos/`) verify physical solvability across all five tasks (`cabinet_gold`, `cat_litter`, `foam_parcel`, `valet_tokens`, `fruit_basket`; `seed=0`, `5/5 SUCCESS`) via the real-physics atomic `move_arm()` + `done()` server interface and offline `BlackBoxVerifier`. Pre-recorded logs and keyframe sheets are archived under [`oracle_demos/`](oracle_demos/).
+Reproducible privileged oracle controllers (`scripts/oracle_demos/`) verify physical solvability across all seven tasks — the 5 hidden-state search tasks (`cabinet_gold`, `cat_litter`, `foam_parcel`, `valet_tokens`, `fruit_basket`) and the 2 topological manipulation tasks (`luban_lock`, `interlocked_claws`; `seed=0`, `7/7 SUCCESS`) — via the real-physics atomic `move_arm()` + `observe()` server interface and offline `BlackBoxVerifier`. Pre-recorded logs and keyframe sheets are archived under [`oracle_demos/`](oracle_demos/).
 
 ```bash
-# Replay a single task (launches env_server.py --track privileged --pilot and writes summary.json, episode_log.json, obs_frames/, and preview_timelapse.mp4)
+# Replay a single search task
 python3 scripts/run_oracle_demo.py \
   --task cat_litter --seed 0 --out_dir ./oracle_runs \
   --sim_python /path/to/isaac_sim/bin/python --gpu 0
 
-# Replay all five tasks sequentially
+# Replay the new topological manipulation tasks (luban_lock takes ~322s sim time -> pass --no_pilot)
 python3 scripts/run_oracle_demo.py \
-  --task all --seed 0 --out_dir ./oracle_runs \
+  --task interlocked_claws --seed 0 --out_dir ./oracle_runs \
   --sim_python /path/to/isaac_sim/bin/python --gpu 0
+python3 scripts/run_oracle_demo.py \
+  --task luban_lock --seed 0 --out_dir ./oracle_runs \
+  --sim_python /path/to/isaac_sim/bin/python --gpu 0 --no_pilot
+
+# Replay suites: --task all (5 search), --task manipulation (2 new), or --task all_v2 (all 7)
+python3 scripts/run_oracle_demo.py \
+  --task manipulation --seed 0 --out_dir ./oracle_runs \
+  --sim_python /path/to/isaac_sim/bin/python --gpu 0 --no_pilot
 ```
 
 ---
