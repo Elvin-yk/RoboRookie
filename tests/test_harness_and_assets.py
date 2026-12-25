@@ -1974,6 +1974,114 @@ def test_leaderboard_and_export_support_manipulation_and_7task_suites(tmp_path: 
     assert {"luban_lock", "interlocked_claws", "cabinet_gold"} <= {r["task_id"] for r in rows_all}
 
 
+def test_privileged_state_for_interlocked_claws_and_luban_lock():
+    pytest.importorskip("numpy")
+    import subprocess
+
+    probe = r"""
+import sys, types
+import numpy as np
+
+for mod_name in (
+    "cv2", "imageio", "imageio.v2", "PIL", "PIL.Image", "torch",
+    "isaacsim", "isaacsim.core", "isaacsim.core.prims", "pxr",
+    "roborookie.core", "roborookie.depth_3d", "roborookie.domestic_env",
+    "roborookie.x5_ik", "roborookie.scenes", "roborookie.verifier",
+):
+    sys.modules[mod_name] = types.ModuleType(mod_name)
+
+class _FakeTensor:
+    def __init__(self, arr):
+        self._arr = np.asarray(arr, dtype=np.float64)
+    def detach(self):
+        return self
+    def cpu(self):
+        return self
+    def numpy(self):
+        return self._arr
+    def __truediv__(self, other):
+        return _FakeTensor(self._arr / float(other))
+
+torch_mod = sys.modules["torch"]
+torch_mod.Tensor = _FakeTensor
+torch_mod.float32 = np.float32
+torch_mod.as_tensor = lambda x, dtype=None: _FakeTensor(x)
+torch_mod.linalg = types.SimpleNamespace(norm=lambda t: float(np.linalg.norm(t._arr)))
+
+sys.modules["isaacsim.core.prims"].RigidPrim = object
+sys.modules["PIL.Image"].Image = object
+sys.modules["roborookie.core"].PHYSICS_DT = 1.0 / 60.0
+sys.modules["roborookie.core"].TABLE_Z = 0.765
+sys.modules["roborookie.core"].quat_axis_angle_error = lambda a, b: None
+sys.modules["roborookie.depth_3d"].DepthFrame = object
+sys.modules["roborookie.depth_3d"].query_pixel_to_3d = lambda *a, **k: {}
+sys.modules["roborookie.domestic_env"].sync_wrist_cameras = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].make_x5_planner = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].solve_tip = lambda *a, **k: None
+sys.modules["roborookie.scenes"].SCENE_BUILDERS = {}
+sys.modules["roborookie.verifier"].BlackBoxVerifier = object
+sys.modules["roborookie.verifier"].GripperState = object
+
+from roborookie.agent_env import RoboRookieAgentEnv
+
+class _FakeRP:
+    def __init__(self, paths, pos, quat):
+        self.prim_paths = list(paths)
+        self._pos = _FakeTensor(pos)
+        self._quat = _FakeTensor(quat)
+    def get_world_poses(self):
+        return self._pos, self._quat
+
+env = object.__new__(RoboRookieAgentEnv)
+env._proprio = lambda: {"sim_time_s": 0.0}
+
+# 1. interlocked_claws privileged state (regression check: must NOT raise KeyError('quat_wxyz'))
+env.task_id = "interlocked_claws"
+env.scene_info = {
+    "pair_center_xy": [0.0, -0.13],
+    "pair_yaw_deg": 0.0,
+    "scale": 0.68,
+    "surface_inset_mm": 3.0,
+    "claws": [
+        {"name": "Claw_0", "color_name": "coral_orange", "grip_local_pos": [0.02, -0.09, -0.02], "grip_local_quat_wxyz": [1.0, 0.0, 0.0, 0.0], "grip_size": [0.03, 0.028, 0.024]},
+        {"name": "Claw_1", "color_name": "ice_cyan", "grip_local_pos": [0.02, -0.04, 0.07], "grip_local_quat_wxyz": [1.0, 0.0, 0.0, 0.0], "grip_size": [0.03, 0.028, 0.024]},
+    ],
+    "left_zone": {"name": "LeftDropZone", "center_xy": [-0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+    "right_zone": {"name": "RightDropZone", "center_xy": [0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+}
+env.verifier = types.SimpleNamespace(
+    k_total=1,
+    _groups={"claws": types.SimpleNamespace(rp=_FakeRP(["/World/Task/Claw_0", "/World/Task/Claw_1"], [[-0.04, -0.13, 0.81], [0.07, -0.09, 0.81]], [[1, 0, 0, 0], [1, 0, 0, 0]]))},
+)
+st_c = env._get_privileged_state()
+assert st_c["status"] == "ok" and len(st_c["targets"]) == 2
+assert len(st_c["targets"][0]["grasp_block_center_xyz"]) == 3
+assert len(st_c["targets"][0]["grasp_block_rpy_deg"]) == 3
+assert st_c["delivery_zones"]["left"]["center_xyz"][:2] == [-0.34, -0.10]
+assert st_c["delivery_zones"]["right"]["center_xyz"][:2] == [0.34, -0.10]
+
+# 2. luban_lock privileged state
+env.task_id = "luban_lock"
+env.scene_info = {
+    "mat_center_xy": [-0.01, -0.14],
+    "lock_center_xyz": [-0.01, -0.14, 0.8855],
+    "lock_yaw_deg": 0.0,
+    "bar_length_m": 0.240,
+    "bar_width_m": 0.0466,
+    "bars": [{"id": i, "name": f"Bar{i}", "axis": "X"} for i in range(1, 7)],
+}
+env.verifier = types.SimpleNamespace(
+    k_total=6,
+    _groups={"bars": types.SimpleNamespace(rp=_FakeRP([f"/World/Task/LubanBar_{i}" for i in range(1, 7)], [[0, 0, 0.88]] * 6, [[1, 0, 0, 0]] * 6))},
+)
+st_l = env._get_privileged_state()
+assert st_l["status"] == "ok" and len(st_l["targets"]) == 6
+assert st_l["targets"][5]["id"] == 6 and st_l["lock"]["lock_yaw_deg"] == 0.0
+"""
+    subprocess.run([sys.executable, "-c", probe], cwd=str(REPO_ROOT), check=True)
+
+
+
 
 
 

@@ -102,6 +102,8 @@ class OracleClient:
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self.trace: list[dict[str, Any]] = []
         self._step_idx = 0
+        self.terminated: bool = False
+        self.termination_reason: str = "running"
 
     def health(self) -> dict[str, Any]:
         with self._opener.open(f"{self.base_url}/health", timeout=5.0) as resp:
@@ -137,6 +139,9 @@ class OracleClient:
     def tool(self, name: str, args: dict[str, Any] | None = None, record: bool | None = None) -> dict[str, Any]:
         arguments = args or {}
         resp = self.post("/tool", {"name": name, "arguments": arguments})
+        self.terminated = bool(resp.get("terminated", self.terminated))
+        if "termination_reason" in resp:
+            self.termination_reason = str(resp["termination_reason"])
         res = resp["result"]
         should_record = (name != "get_privileged_state") if record is None else record
         if should_record:
@@ -203,4 +208,37 @@ class OracleClient:
             f"g={g:.3f} -> {st} err={err} unr={unr}",
             flush=True,
         )
+        return res
+
+    def mv_dual(
+        self,
+        left: tuple[float, float, float, float, float, float, float] | None = None,
+        right: tuple[float, float, float, float, float, float, float] | None = None,
+        label: str = "",
+        is_tip: bool = False,
+        z_min: float | None = None,
+        duration_s: float | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {}
+        for side, spec in (("left", left), ("right", right)):
+            if spec is None:
+                continue
+            x, y, z, roll, pitch, yaw, g = spec
+            xyz = cmd_tip(x, y, z, pitch, yaw, z_min=z_min) if is_tip else [round(x, 4), round(y, 4), round(z, 4)]
+            payload[side] = {
+                "x": xyz[0],
+                "y": xyz[1],
+                "z": xyz[2],
+                "roll": round(roll, 2),
+                "pitch": round(pitch, 2),
+                "yaw": round(yaw, 2),
+                "gripper": round(g, 4),
+            }
+        if duration_s is not None:
+            payload["duration_s"] = duration_s
+        res = self.tool("move_arm", payload)
+        st = res.get("status")
+        err = res.get("ik_error_cm")
+        unr = res.get("unreachable")
+        print(f"  [{label}] dual -> {st} err={err} unr={unr}", flush=True)
         return res

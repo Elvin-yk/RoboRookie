@@ -80,6 +80,19 @@ def quat_wxyz_to_rpy_deg(q: torch.Tensor) -> list[float]:
     return [round(math.degrees(roll), 1), round(math.degrees(pitch), 1), round(math.degrees(yaw), 1)]
 
 
+def _rotmat_to_rpy_deg(R: np.ndarray) -> list[float]:
+    """Exact inverse of extrinsic XYZ R = Rz(yaw) @ Ry(pitch) @ Rx(roll) -> [roll_deg, pitch_deg, yaw_deg]."""
+    sp = max(-1.0, min(1.0, -float(R[2, 0])))
+    pitch = math.asin(sp)
+    if abs(abs(sp) - 1.0) < 1e-6:
+        roll = 0.0
+        yaw = math.atan2(-float(R[0, 1]), float(R[1, 1]))
+    else:
+        roll = math.atan2(float(R[2, 1]), float(R[2, 2]))
+        yaw = math.atan2(float(R[1, 0]), float(R[0, 0]))
+    return [round(math.degrees(roll), 1), round(math.degrees(pitch), 1), round(math.degrees(yaw), 1)]
+
+
 def _quat_wxyz_to_rotmat(q: np.ndarray) -> np.ndarray:
     qn = np.asarray(q, dtype=np.float64)
     qn = qn / max(float(np.linalg.norm(qn)), 1e-12)
@@ -667,20 +680,36 @@ class RoboRookieAgentEnv:
         elif self.task_id == "interlocked_claws":
             claw_meta = {c["name"]: c for c in self.scene_info.get("claws", [])}
             claws = _read_group("claws")
+            grp_c = self.verifier._groups.get("claws")
+            quat_by_name: dict[str, np.ndarray] = {}
+            if grp_c is not None and grp_c.rp is not None:
+                _, q_t = grp_c.rp.get_world_poses()
+                q_np = q_t.detach().cpu().numpy().astype(np.float64)
+                for pth, q in zip(grp_c.rp.prim_paths, q_np):
+                    quat_by_name[pth.split("/")[-1]] = q
             for cl in claws:
                 cm = claw_meta.get(cl["name"], {})
                 g_off = np.asarray(cm.get("grip_local_pos", [0.0, 0.0, 0.0]), dtype=np.float64)
                 pos_c = np.asarray(cl["center_xyz"], dtype=np.float64)
-                quat_c = np.asarray(cl["quat_wxyz"], dtype=np.float64)
-                w, x, y, z = quat_c
-                R = np.array([
-                    [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                    [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                    [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-                ], dtype=np.float64)
+                if cl["name"] in quat_by_name:
+                    quat_c = quat_by_name[cl["name"]]
+                    R = _quat_wxyz_to_rotmat(quat_c)
+                else:
+                    r_d, p_d, y_d = (math.radians(float(a)) for a in cl["rpy_deg"])
+                    cr, sr = math.cos(r_d), math.sin(r_d)
+                    cp, sp = math.cos(p_d), math.sin(p_d)
+                    cy, sy = math.cos(y_d), math.sin(y_d)
+                    R = np.array([
+                        [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+                        [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+                        [-sp,     cp * sr,                cp * cr],
+                    ], dtype=np.float64)
                 g_w = pos_c + R @ g_off
+                g_q_loc = np.asarray(cm.get("grip_local_quat_wxyz", [1.0, 0.0, 0.0, 0.0]), dtype=np.float64)
+                R_grip_w = R @ _quat_wxyz_to_rotmat(g_q_loc)
                 cl["color"] = cm.get("color_name")
                 cl["grasp_block_center_xyz"] = [round(float(v), 4) for v in g_w]
+                cl["grasp_block_rpy_deg"] = _rotmat_to_rpy_deg(R_grip_w)
                 cl["grasp_block_size_xyz"] = cm.get("grip_size", [0.030, 0.028, 0.024])
             out["targets"] = claws
             out["puzzle"] = {

@@ -132,7 +132,10 @@ def main() -> int:
             "valet_tokens",
             "fruit_basket",
             "luban_lock",
+            "interlocked_claws",
             "all",
+            "manipulation",
+            "all_v2",
         ],
     )
     ap.add_argument("--seed", type=int, default=0)
@@ -145,13 +148,22 @@ def main() -> int:
     ap.add_argument("--no_video", action="store_true", help="Disable MP4 timelapse recording.")
     args = ap.parse_args()
 
-    tasks = [
-        "cabinet_gold",
-        "cat_litter",
-        "foam_parcel",
-        "valet_tokens",
-        "fruit_basket",
-    ] if args.task == "all" else [args.task]
+    if args.task == "all":
+        tasks = ["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"]
+    elif args.task == "manipulation":
+        tasks = ["luban_lock", "interlocked_claws"]
+    elif args.task == "all_v2":
+        tasks = [
+            "cabinet_gold",
+            "cat_litter",
+            "foam_parcel",
+            "valet_tokens",
+            "fruit_basket",
+            "luban_lock",
+            "interlocked_claws",
+        ]
+    else:
+        tasks = [args.task]
     if args.base_url and len(tasks) > 1:
         raise ValueError("--base_url can only be used with a single --task.")
 

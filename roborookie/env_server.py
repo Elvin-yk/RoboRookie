@@ -28,6 +28,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+# env_server only serves the 3 robot cameras (head + left/right wrist); skip unused 1280x720 review cameras to save VRAM.
+os.environ.setdefault("ROBOROOKIE_DISABLE_REVIEW_CAMERAS", "1")
 
 from roborookie.assets_check import require_assets_ready
 from roborookie.protocol import (

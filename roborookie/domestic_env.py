@@ -1026,6 +1026,7 @@ class DomesticSceneBuilder:
         self.task_id = task_id
         self.theme = theme or ROOM_THEMES[task_id]
         self.enable_depth = bool(enable_depth)
+        self.enable_review_cameras = os.environ.get("ROBOROOKIE_DISABLE_REVIEW_CAMERAS", "0") != "1"
         self.sim = sim_utils.SimulationContext(
             sim_utils.SimulationCfg(
                 dt=PHYSICS_DT,
@@ -1354,15 +1355,19 @@ class DomesticSceneBuilder:
             update_latest_camera_pose=self.enable_depth,
             spawn=sim_utils.PinholeCameraCfg(focal_length=13.0, horizontal_aperture=20.955, clipping_range=WRIST_CAM_CLIPPING),
         ))
-        # High-res review & showcase cameras (1280x720) for visual realism audit (Astra!)
-        self.cam_hero = Camera(CameraCfg(
-            prim_path="/World/CamHero", update_period=0.0, height=720, width=1280, data_types=["rgb"],
-            spawn=sim_utils.PinholeCameraCfg(focal_length=24.0, horizontal_aperture=36.0, clipping_range=(0.02, 15.0)),
-        ))
-        self.cam_closeup = Camera(CameraCfg(
-            prim_path="/World/CamCloseup", update_period=0.0, height=720, width=1280, data_types=["rgb"],
-            spawn=sim_utils.PinholeCameraCfg(focal_length=35.0, horizontal_aperture=36.0, clipping_range=(0.02, 10.0)),
-        ))
+        # High-res review & showcase cameras (1280x720) for visual realism audit; skipped in env_server to save VRAM.
+        if self.enable_review_cameras:
+            self.cam_hero = Camera(CameraCfg(
+                prim_path="/World/CamHero", update_period=0.0, height=720, width=1280, data_types=["rgb"],
+                spawn=sim_utils.PinholeCameraCfg(focal_length=24.0, horizontal_aperture=36.0, clipping_range=(0.02, 15.0)),
+            ))
+            self.cam_closeup = Camera(CameraCfg(
+                prim_path="/World/CamCloseup", update_period=0.0, height=720, width=1280, data_types=["rgb"],
+                spawn=sim_utils.PinholeCameraCfg(focal_length=35.0, horizontal_aperture=36.0, clipping_range=(0.02, 10.0)),
+            ))
+        else:
+            self.cam_hero = None
+            self.cam_closeup = None
 
     def start_and_settle(
         self,
@@ -1444,14 +1449,16 @@ class DomesticSceneBuilder:
             torch.tensor([[0.0, -0.82, TABLE_Z + 0.64]], device="cuda:0"),
             torch.tensor([[0.0, -0.06, TABLE_Z + 0.05]], device="cuda:0"),
         )
-        self.cam_hero.set_world_poses_from_view(
-            torch.tensor([list(hero_eye)], device="cuda:0"),
-            torch.tensor([list(hero_tgt)], device="cuda:0"),
-        )
-        self.cam_closeup.set_world_poses_from_view(
-            torch.tensor([list(closeup_eye)], device="cuda:0"),
-            torch.tensor([list(closeup_tgt)], device="cuda:0"),
-        )
+        if self.cam_hero is not None:
+            self.cam_hero.set_world_poses_from_view(
+                torch.tensor([list(hero_eye)], device="cuda:0"),
+                torch.tensor([list(hero_tgt)], device="cuda:0"),
+            )
+        if self.cam_closeup is not None:
+            self.cam_closeup.set_world_poses_from_view(
+                torch.tensor([list(closeup_eye)], device="cuda:0"),
+                torch.tensor([list(closeup_tgt)], device="cuda:0"),
+            )
 
         # Physics settling loop (60Hz)
         for _ in range(settle_steps):
@@ -1476,7 +1483,8 @@ class DomesticSceneBuilder:
         for _ in range(18):
             self.sim.render()
         for cam in (self.cam_head, self.cam_left_wrist, self.cam_right_wrist, self.cam_hero, self.cam_closeup):
-            cam.update(dt=PHYSICS_DT)
+            if cam is not None:
+                cam.update(dt=PHYSICS_DT)
 
     def read_rgb(self, cam: Camera) -> np.ndarray:
         rgb = cam.data.output["rgb"][0, :, :, :3].detach().cpu().numpy()
