@@ -28,6 +28,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+# env_server only serves the 3 robot cameras (head + left/right wrist); skip unused 1280x720 review cameras to save VRAM.
+os.environ.setdefault("ROBOROOKIE_DISABLE_REVIEW_CAMERAS", "1")
 
 from roborookie.assets_check import require_assets_ready
 from roborookie.protocol import (
@@ -41,7 +43,19 @@ from roborookie.protocol import (
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description="RoboRookie Decoupled HTTP Environment Server")
-parser.add_argument("--task", required=True, choices=["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"])
+parser.add_argument(
+    "--task",
+    required=True,
+    choices=[
+        "cabinet_gold",
+        "cat_litter",
+        "foam_parcel",
+        "valet_tokens",
+        "fruit_basket",
+        "luban_lock",
+        "interlocked_claws",
+    ],
+)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--action_mode", type=str, default="ee_pose", choices=["ee_pose", "joint_pos", "both"])
 parser.add_argument("--out_dir", type=str, default="./agent_runs")

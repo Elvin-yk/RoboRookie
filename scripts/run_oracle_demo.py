@@ -90,7 +90,7 @@ def run_one(
             )
 
         client = OracleClient(base_url=url)
-        client.wait_ready(task_id=task_id, timeout_s=240.0, require_fresh=True)
+        client.wait_ready(task_id=task_id, timeout_s=420.0, require_fresh=True)
         t0 = time.monotonic()
         summary = runner(client, seed=seed)
         wall_s = round(time.monotonic() - t0, 1)
@@ -122,7 +122,22 @@ def run_one(
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run reproducible RoboRookie Oracle Demos.")
-    ap.add_argument("--task", required=True, choices=["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket", "all"])
+    ap.add_argument(
+        "--task",
+        required=True,
+        choices=[
+            "cabinet_gold",
+            "cat_litter",
+            "foam_parcel",
+            "valet_tokens",
+            "fruit_basket",
+            "luban_lock",
+            "interlocked_claws",
+            "all",
+            "manipulation",
+            "all_v2",
+        ],
+    )
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out_dir", type=str, default=str(REPO_ROOT / "oracle_demos"))
     ap.add_argument("--base_url", type=str, default=None, help="Connect to existing env_server instead of spawning one.")
@@ -133,7 +148,22 @@ def main() -> int:
     ap.add_argument("--no_video", action="store_true", help="Disable MP4 timelapse recording.")
     args = ap.parse_args()
 
-    tasks = ["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"] if args.task == "all" else [args.task]
+    if args.task == "all":
+        tasks = ["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"]
+    elif args.task == "manipulation":
+        tasks = ["luban_lock", "interlocked_claws"]
+    elif args.task == "all_v2":
+        tasks = [
+            "cabinet_gold",
+            "cat_litter",
+            "foam_parcel",
+            "valet_tokens",
+            "fruit_basket",
+            "luban_lock",
+            "interlocked_claws",
+        ]
+    else:
+        tasks = [args.task]
     if args.base_url and len(tasks) > 1:
         raise ValueError("--base_url can only be used with a single --task.")
 

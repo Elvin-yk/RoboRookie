@@ -1,0 +1,4651 @@
+{
+  "summary": {
+    "task_id": "interlocked_claws",
+    "outcome": "SUCCESS",
+    "B_success": true,
+    "W_world_complete": true,
+    "FR_overclaim": false,
+    "called_done": false,
+    "termination_reason": "world_condition_met",
+    "K_total": 1,
+    "recovered": 1,
+    "remaining": 0,
+    "completion_rate": 1.0,
+    "spill_ratio": 0.0,
+    "false_discard": 0,
+    "first_clear_sim_s": 73.6,
+    "first_clear_call": 0,
+    "post_clear_sim_s": 0.0,
+    "post_clear_calls": 1,
+    "detail": {
+      "left_zone_claws": [
+        "Claw_0"
+      ],
+      "right_zone_claws": [
+        "Claw_1"
+      ],
+      "zones_occupied_1to1": true,
+      "separating_plane_gap_mm": 499.24,
+      "center_distance_cm": 67.9,
+      "both_on_table": true,
+      "both_settled": true,
+      "both_released": true,
+      "left_arm_held_steps": 1164,
+      "right_arm_held_steps": 1102,
+      "dual_arm_engaged": true
+    },
+    "seed": 0,
+    "action_mode": "ee_pose",
+    "track": "privileged",
+    "sim_time_s": 73.6,
+    "limits": {
+      "sim_seconds": 300.0,
+      "api_turns": 1000,
+      "consecutive_non_physical": 30
+    },
+    "calls_used": 1,
+    "observe_calls": 1,
+    "action_calls": 103,
+    "done_report": "",
+    "agent": {
+      "mode": "oracle_demo",
+      "oracle": "interlocked_claws",
+      "seed": 0
+    }
+  },
+  "trace": [
+    {
+      "turn": 1,
+      "sim_time_s": 0.0,
+      "tools": [
+        {
+          "name": "observe",
+          "args": {},
+          "result": {
+            "status": "ok",
+            "cameras": [
+              "head",
+              "left_wrist",
+              "right_wrist"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "turn": 2,
+      "sim_time_s": 1.2,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.2208,
+              "y": -0.1502,
+              "z": 0.8494,
+              "roll": 180.0,
+              "pitch": 43.5,
+              "yaw": -14.1,
+              "gripper": 0.044
+            },
+            "right": {
+              "x": 0.0975,
+              "y": -0.17,
+              "z": 0.9247,
+              "roll": 89.9,
+              "pitch": 82.45,
+              "yaw": 165.46,
+              "gripper": 0.044
+            },
+            "duration_s": 0.9
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.0,
+              "right": 0.01
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.02
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 3,
+      "sim_time_s": 2.25,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.168,
+              "y": -0.1634,
+              "z": 0.7978,
+              "roll": 180.0,
+              "pitch": 43.5,
+              "yaw": -14.1,
+              "gripper": 0.044
+            },
+            "right": {
+              "x": 0.088,
+              "y": -0.1676,
+              "z": 0.8504,
+              "roll": 89.9,
+              "pitch": 82.45,
+              "yaw": 165.46,
+              "gripper": 0.044
+            },
+            "duration_s": 0.75
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.1,
+              "right": 0.12
+            },
+            "orientation_error_deg": {
+              "left": 0.17,
+              "right": 0.2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 4,
+      "sim_time_s": 3.15,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.168,
+              "y": -0.1634,
+              "z": 0.7978,
+              "roll": 180.0,
+              "pitch": 43.5,
+              "yaw": -14.1,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.088,
+              "y": -0.1676,
+              "z": 0.8504,
+              "roll": 89.9,
+              "pitch": 82.45,
+              "yaw": 165.46,
+              "gripper": 0.005
+            },
+            "duration_s": 0.6
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.31,
+              "right": 0.08
+            },
+            "orientation_error_deg": {
+              "left": 0.53,
+              "right": 0.13
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 5,
+      "sim_time_s": 3.85,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1697,
+              "y": -0.1611,
+              "z": 0.8295,
+              "roll": -179.12,
+              "pitch": 45.1,
+              "yaw": -13.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0881,
+              "y": -0.1678,
+              "z": 0.8766,
+              "roll": 89.57,
+              "pitch": 81.34,
+              "yaw": 165.01,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.04,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 6,
+      "sim_time_s": 4.55,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1702,
+              "y": -0.1608,
+              "z": 0.8592,
+              "roll": -178.82,
+              "pitch": 46.69,
+              "yaw": -12.65,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0884,
+              "y": -0.168,
+              "z": 0.902,
+              "roll": 89.73,
+              "pitch": 80.37,
+              "yaw": 165.0,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.04,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 7,
+      "sim_time_s": 5.25,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1706,
+              "y": -0.1606,
+              "z": 0.8889,
+              "roll": -178.5,
+              "pitch": 48.29,
+              "yaw": -12.24,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0888,
+              "y": -0.1683,
+              "z": 0.9275,
+              "roll": 89.87,
+              "pitch": 79.41,
+              "yaw": 164.97,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 8,
+      "sim_time_s": 5.95,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.171,
+              "y": -0.1604,
+              "z": 0.9186,
+              "roll": -178.14,
+              "pitch": 49.88,
+              "yaw": -11.81,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0891,
+              "y": -0.1685,
+              "z": 0.9529,
+              "roll": 90.0,
+              "pitch": 78.44,
+              "yaw": 164.94,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 9,
+      "sim_time_s": 6.65,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1712,
+              "y": -0.1602,
+              "z": 0.9483,
+              "roll": -177.76,
+              "pitch": 51.47,
+              "yaw": -11.34,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0895,
+              "y": -0.1688,
+              "z": 0.9783,
+              "roll": 90.12,
+              "pitch": 77.48,
+              "yaw": 164.9,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 10,
+      "sim_time_s": 7.35,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1714,
+              "y": -0.16,
+              "z": 0.9779,
+              "roll": -177.34,
+              "pitch": 53.06,
+              "yaw": -10.84,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0898,
+              "y": -0.169,
+              "z": 1.0037,
+              "roll": 90.24,
+              "pitch": 76.51,
+              "yaw": 164.85,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 11,
+      "sim_time_s": 8.05,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1715,
+              "y": -0.1599,
+              "z": 1.0076,
+              "roll": -176.88,
+              "pitch": 54.65,
+              "yaw": -10.29,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0901,
+              "y": -0.1693,
+              "z": 1.0291,
+              "roll": 90.36,
+              "pitch": 75.55,
+              "yaw": 164.8,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 12,
+      "sim_time_s": 8.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1716,
+              "y": -0.1598,
+              "z": 1.0372,
+              "roll": -176.37,
+              "pitch": 56.23,
+              "yaw": -9.71,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0903,
+              "y": -0.1695,
+              "z": 1.0545,
+              "roll": 90.47,
+              "pitch": 74.58,
+              "yaw": 164.74,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 13,
+      "sim_time_s": 9.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1706,
+              "y": -0.157,
+              "z": 1.0382,
+              "roll": -176.37,
+              "pitch": 56.23,
+              "yaw": -9.71,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1066,
+              "y": -0.1704,
+              "z": 1.0208,
+              "roll": 84.98,
+              "pitch": 61.49,
+              "yaw": 166.43,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.02
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 14,
+      "sim_time_s": 10.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1696,
+              "y": -0.1543,
+              "z": 1.0393,
+              "roll": -176.37,
+              "pitch": 56.23,
+              "yaw": -9.71,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1186,
+              "y": -0.1678,
+              "z": 0.9842,
+              "roll": 80.46,
+              "pitch": 48.51,
+              "yaw": 169.51,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 15,
+      "sim_time_s": 10.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1687,
+              "y": -0.1515,
+              "z": 1.0403,
+              "roll": -176.37,
+              "pitch": 56.23,
+              "yaw": -9.71,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1254,
+              "y": -0.1621,
+              "z": 0.946,
+              "roll": 75.93,
+              "pitch": 35.7,
+              "yaw": 173.26,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 16,
+      "sim_time_s": 11.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1677,
+              "y": -0.1488,
+              "z": 1.0413,
+              "roll": -176.37,
+              "pitch": 56.23,
+              "yaw": -9.71,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1266,
+              "y": -0.1539,
+              "z": 0.9076,
+              "roll": 71.04,
+              "pitch": 23.16,
+              "yaw": 177.65,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 17,
+      "sim_time_s": 12.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1668,
+              "y": -0.146,
+              "z": 1.0424,
+              "roll": -176.37,
+              "pitch": 56.23,
+              "yaw": -9.71,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1219,
+              "y": -0.1439,
+              "z": 0.8706,
+              "roll": 65.51,
+              "pitch": 11.02,
+              "yaw": -177.18,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 18,
+      "sim_time_s": 12.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1612,
+              "y": -0.142,
+              "z": 1.0316,
+              "roll": -155.76,
+              "pitch": 53.35,
+              "yaw": 0.66,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.121,
+              "y": -0.1259,
+              "z": 0.8878,
+              "roll": 57.88,
+              "pitch": 13.75,
+              "yaw": -174.84,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 19,
+      "sim_time_s": 13.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1541,
+              "y": -0.1369,
+              "z": 1.0228,
+              "roll": -137.82,
+              "pitch": 48.67,
+              "yaw": 8.11,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1193,
+              "y": -0.1073,
+              "z": 0.9069,
+              "roll": 50.28,
+              "pitch": 16.75,
+              "yaw": -172.87,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 20,
+      "sim_time_s": 14.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1457,
+              "y": -0.1312,
+              "z": 1.0162,
+              "roll": -122.45,
+              "pitch": 42.84,
+              "yaw": 12.62,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1166,
+              "y": -0.0883,
+              "z": 0.9281,
+              "roll": 42.64,
+              "pitch": 19.98,
+              "yaw": -171.31,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.07
+            },
+            "orientation_error_deg": {
+              "left": 0.02,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 21,
+      "sim_time_s": 14.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1359,
+              "y": -0.1257,
+              "z": 1.0119,
+              "roll": -108.98,
+              "pitch": 36.41,
+              "yaw": 14.7,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1129,
+              "y": -0.0694,
+              "z": 0.9512,
+              "roll": 34.93,
+              "pitch": 23.37,
+              "yaw": -170.19,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 22,
+      "sim_time_s": 15.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1251,
+              "y": -0.1209,
+              "z": 1.01,
+              "roll": -96.76,
+              "pitch": 29.79,
+              "yaw": 14.85,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1082,
+              "y": -0.0508,
+              "z": 0.9762,
+              "roll": 27.07,
+              "pitch": 26.88,
+              "yaw": -169.56,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 23,
+      "sim_time_s": 16.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1245,
+              "y": -0.104,
+              "z": 1.0061,
+              "roll": -96.76,
+              "pitch": 29.79,
+              "yaw": 10.05,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1056,
+              "y": -0.0438,
+              "z": 0.9616,
+              "roll": 14.0,
+              "pitch": 23.54,
+              "yaw": -172.01,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 24,
+      "sim_time_s": 16.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1232,
+              "y": -0.0876,
+              "z": 1.0022,
+              "roll": -96.76,
+              "pitch": 29.79,
+              "yaw": 5.25,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1022,
+              "y": -0.037,
+              "z": 0.9507,
+              "roll": 1.41,
+              "pitch": 19.79,
+              "yaw": -173.54,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 25,
+      "sim_time_s": 17.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1212,
+              "y": -0.0716,
+              "z": 0.9983,
+              "roll": -96.76,
+              "pitch": 29.79,
+              "yaw": 0.45,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0982,
+              "y": -0.0312,
+              "z": 0.9433,
+              "roll": -10.81,
+              "pitch": 15.83,
+              "yaw": -174.16,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 26,
+      "sim_time_s": 18.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1187,
+              "y": -0.0561,
+              "z": 0.9943,
+              "roll": -96.76,
+              "pitch": 29.79,
+              "yaw": -4.35,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.094,
+              "y": -0.0271,
+              "z": 0.9393,
+              "roll": -22.77,
+              "pitch": 11.83,
+              "yaw": -173.89,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 27,
+      "sim_time_s": 18.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1155,
+              "y": -0.0412,
+              "z": 0.9904,
+              "roll": -96.76,
+              "pitch": 29.79,
+              "yaw": -9.15,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0901,
+              "y": -0.0253,
+              "z": 0.9383,
+              "roll": -34.6,
+              "pitch": 7.96,
+              "yaw": -172.8,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.04,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 28,
+      "sim_time_s": 19.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1129,
+              "y": -0.0473,
+              "z": 1.0261,
+              "roll": -85.14,
+              "pitch": 36.86,
+              "yaw": -2.73,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0893,
+              "y": -0.018,
+              "z": 0.9617,
+              "roll": -45.88,
+              "pitch": 12.03,
+              "yaw": -173.66,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.04,
+              "right": 0.03
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 29,
+      "sim_time_s": 20.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1078,
+              "y": -0.0575,
+              "z": 1.0603,
+              "roll": -71.39,
+              "pitch": 42.59,
+              "yaw": 6.09,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0874,
+              "y": -0.0147,
+              "z": 0.9858,
+              "roll": -57.42,
+              "pitch": 15.85,
+              "yaw": -175.36,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 30,
+      "sim_time_s": 20.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1007,
+              "y": -0.0714,
+              "z": 1.092,
+              "roll": -55.4,
+              "pitch": 46.38,
+              "yaw": 17.34,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0846,
+              "y": -0.0156,
+              "z": 1.0097,
+              "roll": -69.3,
+              "pitch": 19.26,
+              "yaw": -177.85,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.05,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 31,
+      "sim_time_s": 21.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0917,
+              "y": -0.0884,
+              "z": 1.1204,
+              "roll": -37.86,
+              "pitch": 47.7,
+              "yaw": 30.22,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0809,
+              "y": -0.0206,
+              "z": 1.0324,
+              "roll": -81.58,
+              "pitch": 22.09,
+              "yaw": 178.89,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.06,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 32,
+      "sim_time_s": 22.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0812,
+              "y": -0.108,
+              "z": 1.1449,
+              "roll": -20.35,
+              "pitch": 46.29,
+              "yaw": 43.07,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0765,
+              "y": -0.0294,
+              "z": 1.0532,
+              "roll": -94.24,
+              "pitch": 24.2,
+              "yaw": 175.0,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 33,
+      "sim_time_s": 22.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0575,
+              "y": -0.1217,
+              "z": 1.1512,
+              "roll": -1.47,
+              "pitch": 46.69,
+              "yaw": 49.49,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0829,
+              "y": -0.0379,
+              "z": 1.0399,
+              "roll": -98.02,
+              "pitch": 24.16,
+              "yaw": 165.36,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 34,
+      "sim_time_s": 23.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0347,
+              "y": -0.139,
+              "z": 1.1518,
+              "roll": 17.24,
+              "pitch": 45.64,
+              "yaw": 55.7,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0879,
+              "y": -0.0478,
+              "z": 1.0259,
+              "roll": -101.73,
+              "pitch": 23.55,
+              "yaw": 155.76,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.06,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 35,
+      "sim_time_s": 24.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0141,
+              "y": -0.1587,
+              "z": 1.1465,
+              "roll": 35.16,
+              "pitch": 43.28,
+              "yaw": 60.97,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0912,
+              "y": -0.0588,
+              "z": 1.0114,
+              "roll": -105.26,
+              "pitch": 22.38,
+              "yaw": 146.29,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 36,
+      "sim_time_s": 24.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": 0.003,
+              "y": -0.1797,
+              "z": 1.1354,
+              "roll": 51.95,
+              "pitch": 39.92,
+              "yaw": 64.82,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0926,
+              "y": -0.0707,
+              "z": 0.9962,
+              "roll": -108.5,
+              "pitch": 20.7,
+              "yaw": 137.01,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 37,
+      "sim_time_s": 25.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": 0.0047,
+              "y": -0.1789,
+              "z": 1.1386,
+              "roll": 51.95,
+              "pitch": 39.92,
+              "yaw": 60.02,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0856,
+              "y": -0.0544,
+              "z": 0.985,
+              "roll": -98.17,
+              "pitch": 27.8,
+              "yaw": 145.46,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 38,
+      "sim_time_s": 26.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": 0.0061,
+              "y": -0.1779,
+              "z": 1.1418,
+              "roll": 51.95,
+              "pitch": 39.92,
+              "yaw": 55.22,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0771,
+              "y": -0.0404,
+              "z": 0.9701,
+              "roll": -86.04,
+              "pitch": 33.25,
+              "yaw": 155.84,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 39,
+      "sim_time_s": 26.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": 0.0073,
+              "y": -0.1766,
+              "z": 1.145,
+              "roll": 51.95,
+              "pitch": 39.92,
+              "yaw": 50.42,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0674,
+              "y": -0.0294,
+              "z": 0.9518,
+              "roll": -72.24,
+              "pitch": 36.56,
+              "yaw": 167.95,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 40,
+      "sim_time_s": 27.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": 0.0084,
+              "y": -0.1749,
+              "z": 1.1482,
+              "roll": 51.95,
+              "pitch": 39.92,
+              "yaw": 45.62,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0566,
+              "y": -0.0222,
+              "z": 0.931,
+              "roll": -57.52,
+              "pitch": 37.32,
+              "yaw": -178.98,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 41,
+      "sim_time_s": 28.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": 0.0093,
+              "y": -0.1729,
+              "z": 1.1514,
+              "roll": 51.95,
+              "pitch": 39.92,
+              "yaw": 40.82,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0451,
+              "y": -0.0193,
+              "z": 0.9084,
+              "roll": -43.07,
+              "pitch": 35.4,
+              "yaw": -166.19,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 42,
+      "sim_time_s": 28.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0181,
+              "y": -0.188,
+              "z": 1.1547,
+              "roll": 52.1,
+              "pitch": 27.45,
+              "yaw": 34.76,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0569,
+              "y": -0.0214,
+              "z": 0.9115,
+              "roll": -40.8,
+              "pitch": 31.37,
+              "yaw": -169.29,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.11,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 43,
+      "sim_time_s": 29.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0451,
+              "y": -0.1993,
+              "z": 1.1524,
+              "roll": 53.6,
+              "pitch": 15.06,
+              "yaw": 29.15,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0679,
+              "y": -0.0243,
+              "z": 0.9144,
+              "roll": -38.38,
+              "pitch": 27.44,
+              "yaw": -172.44,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.11,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 44,
+      "sim_time_s": 30.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0706,
+              "y": -0.2062,
+              "z": 1.1453,
+              "roll": 56.24,
+              "pitch": 2.86,
+              "yaw": 23.41,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0782,
+              "y": -0.028,
+              "z": 0.9171,
+              "roll": -35.8,
+              "pitch": 23.63,
+              "yaw": -175.68,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.11,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 45,
+      "sim_time_s": 30.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0932,
+              "y": -0.2085,
+              "z": 1.1343,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 17.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0877,
+              "y": -0.0325,
+              "z": 0.9196,
+              "roll": -33.06,
+              "pitch": 19.97,
+              "yaw": -179.0,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 46,
+      "sim_time_s": 31.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0912,
+              "y": -0.2029,
+              "z": 1.1308,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 17.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0992,
+              "y": -0.0537,
+              "z": 0.9161,
+              "roll": -27.2,
+              "pitch": 20.16,
+              "yaw": 172.15,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 47,
+      "sim_time_s": 32.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0892,
+              "y": -0.1972,
+              "z": 1.1272,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 17.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1074,
+              "y": -0.0779,
+              "z": 0.9143,
+              "roll": -21.4,
+              "pitch": 21.19,
+              "yaw": 163.33,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 48,
+      "sim_time_s": 32.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0873,
+              "y": -0.1916,
+              "z": 1.1236,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 17.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1119,
+              "y": -0.1041,
+              "z": 0.9143,
+              "roll": -15.79,
+              "pitch": 23.03,
+              "yaw": 154.58,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 49,
+      "sim_time_s": 33.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0853,
+              "y": -0.1859,
+              "z": 1.1201,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 17.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1123,
+              "y": -0.1313,
+              "z": 0.9163,
+              "roll": -10.46,
+              "pitch": 25.65,
+              "yaw": 145.91,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 50,
+      "sim_time_s": 34.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0833,
+              "y": -0.1803,
+              "z": 1.1165,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 17.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1087,
+              "y": -0.1587,
+              "z": 0.9204,
+              "roll": -5.5,
+              "pitch": 28.96,
+              "yaw": 137.33,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.09,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 51,
+      "sim_time_s": 34.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0807,
+              "y": -0.1906,
+              "z": 1.1138,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 23.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1074,
+              "y": -0.1716,
+              "z": 0.918,
+              "roll": -5.99,
+              "pitch": 25.08,
+              "yaw": 125.1,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.06
+            },
+            "orientation_error_deg": {
+              "left": 0.09,
+              "right": 0.11
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 52,
+      "sim_time_s": 35.42,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0774,
+              "y": -0.1999,
+              "z": 1.1111,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 29.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1027,
+              "y": -0.1823,
+              "z": 0.9152,
+              "roll": -5.57,
+              "pitch": 21.19,
+              "yaw": 113.25,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.09,
+              "right": 0.11
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 53,
+      "sim_time_s": 36.08,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0736,
+              "y": -0.2082,
+              "z": 1.1084,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 35.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.095,
+              "y": -0.1901,
+              "z": 0.9121,
+              "roll": -4.33,
+              "pitch": 17.45,
+              "yaw": 101.65,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.11
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 54,
+      "sim_time_s": 36.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0693,
+              "y": -0.2155,
+              "z": 1.1057,
+              "roll": 60.12,
+              "pitch": -8.99,
+              "yaw": 41.04,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0851,
+              "y": -0.1944,
+              "z": 0.909,
+              "roll": -2.37,
+              "pitch": 14.03,
+              "yaw": 90.18,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.09,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 55,
+      "sim_time_s": 37.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0756,
+              "y": -0.2081,
+              "z": 1.1073,
+              "roll": 47.05,
+              "pitch": -8.81,
+              "yaw": 46.37,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1011,
+              "y": -0.2005,
+              "z": 0.9387,
+              "roll": -11.59,
+              "pitch": 23.57,
+              "yaw": 90.49,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.09,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 56,
+      "sim_time_s": 38.15,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.084,
+              "y": -0.1992,
+              "z": 1.1071,
+              "roll": 34.07,
+              "pitch": -7.44,
+              "yaw": 51.52,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.114,
+              "y": -0.2025,
+              "z": 0.9706,
+              "roll": -21.61,
+              "pitch": 33.02,
+              "yaw": 89.01,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 57,
+      "sim_time_s": 38.85,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0941,
+              "y": -0.1892,
+              "z": 1.1046,
+              "roll": 21.32,
+              "pitch": -4.97,
+              "yaw": 56.2,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1235,
+              "y": -0.2004,
+              "z": 1.0035,
+              "roll": -33.29,
+              "pitch": 42.06,
+              "yaw": 85.16,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 58,
+      "sim_time_s": 39.55,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1058,
+              "y": -0.1786,
+              "z": 1.0994,
+              "roll": 8.84,
+              "pitch": -1.55,
+              "yaw": 60.21,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1291,
+              "y": -0.1942,
+              "z": 1.0362,
+              "roll": -47.85,
+              "pitch": 50.18,
+              "yaw": 77.91,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 59,
+      "sim_time_s": 40.25,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1185,
+              "y": -0.168,
+              "z": 1.0912,
+              "roll": -3.38,
+              "pitch": 2.65,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1308,
+              "y": -0.1844,
+              "z": 1.0674,
+              "roll": -66.82,
+              "pitch": 56.52,
+              "yaw": 65.91,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 60,
+      "sim_time_s": 40.95,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1185,
+              "y": -0.168,
+              "z": 1.065,
+              "roll": -3.38,
+              "pitch": 2.65,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1308,
+              "y": -0.1844,
+              "z": 1.0412,
+              "roll": -66.82,
+              "pitch": 56.52,
+              "yaw": 65.91,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.02
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 61,
+      "sim_time_s": 41.65,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1185,
+              "y": -0.168,
+              "z": 1.0387,
+              "roll": -3.38,
+              "pitch": 2.65,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1308,
+              "y": -0.1844,
+              "z": 1.0149,
+              "roll": -66.82,
+              "pitch": 56.52,
+              "yaw": 65.91,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.02
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 62,
+      "sim_time_s": 42.35,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1185,
+              "y": -0.168,
+              "z": 1.0125,
+              "roll": -3.38,
+              "pitch": 2.65,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1308,
+              "y": -0.1844,
+              "z": 0.9887,
+              "roll": -66.82,
+              "pitch": 56.52,
+              "yaw": 65.91,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 63,
+      "sim_time_s": 43.05,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1185,
+              "y": -0.168,
+              "z": 0.9862,
+              "roll": -3.38,
+              "pitch": 2.65,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1308,
+              "y": -0.1844,
+              "z": 0.9624,
+              "roll": -66.82,
+              "pitch": 56.52,
+              "yaw": 65.91,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 64,
+      "sim_time_s": 43.9,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "right": {
+              "x": 0.1308,
+              "y": -0.1845,
+              "z": 0.9622,
+              "roll": -66.9,
+              "pitch": 56.6,
+              "yaw": 65.8,
+              "gripper": 0.044
+            },
+            "duration_s": 0.55
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "right"
+            ],
+            "ik_error_cm": {
+              "right": 0.0
+            },
+            "orientation_error_deg": {
+              "right": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 65,
+      "sim_time_s": 44.85,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "right": {
+              "x": 0.1139,
+              "y": -0.2222,
+              "z": 1.0248,
+              "roll": -66.9,
+              "pitch": 56.6,
+              "yaw": 65.8,
+              "gripper": 0.044
+            },
+            "duration_s": 0.65
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "right"
+            ],
+            "ik_error_cm": {
+              "right": 0.0
+            },
+            "orientation_error_deg": {
+              "right": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 66,
+      "sim_time_s": 45.95,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "right": {
+              "x": 0.2201,
+              "y": -0.1676,
+              "z": 0.8902,
+              "roll": 42.51,
+              "pitch": 40.35,
+              "yaw": 161.03,
+              "gripper": 0.044
+            },
+            "duration_s": 0.8
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "right"
+            ],
+            "ik_error_cm": {
+              "right": 0.01
+            },
+            "orientation_error_deg": {
+              "right": 0.04
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 67,
+      "sim_time_s": 46.95,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "right": {
+              "x": 0.166,
+              "y": -0.149,
+              "z": 0.8416,
+              "roll": 42.51,
+              "pitch": 40.35,
+              "yaw": 161.03,
+              "gripper": 0.044
+            },
+            "duration_s": 0.7
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "right"
+            ],
+            "ik_error_cm": {
+              "right": 0.0
+            },
+            "orientation_error_deg": {
+              "right": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 68,
+      "sim_time_s": 47.85,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "right": {
+              "x": 0.166,
+              "y": -0.149,
+              "z": 0.8416,
+              "roll": 42.51,
+              "pitch": 40.35,
+              "yaw": 161.03,
+              "gripper": 0.005
+            },
+            "duration_s": 0.6
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "right"
+            ],
+            "ik_error_cm": {
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 69,
+      "sim_time_s": 48.55,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1171,
+              "y": -0.1684,
+              "z": 0.9994,
+              "roll": -3.11,
+              "pitch": 2.94,
+              "yaw": 63.42,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.164,
+              "y": -0.1528,
+              "z": 0.8708,
+              "roll": 32.41,
+              "pitch": 42.38,
+              "yaw": 154.37,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 70,
+      "sim_time_s": 49.25,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1173,
+              "y": -0.1683,
+              "z": 1.0126,
+              "roll": -3.15,
+              "pitch": 2.9,
+              "yaw": 63.41,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1617,
+              "y": -0.157,
+              "z": 0.8996,
+              "roll": 21.68,
+              "pitch": 43.51,
+              "yaw": 147.08,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 71,
+      "sim_time_s": 49.95,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1175,
+              "y": -0.1683,
+              "z": 1.0257,
+              "roll": -3.19,
+              "pitch": 2.86,
+              "yaw": 63.41,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1592,
+              "y": -0.1616,
+              "z": 0.9278,
+              "roll": 10.74,
+              "pitch": 43.61,
+              "yaw": 139.54,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 72,
+      "sim_time_s": 50.65,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1177,
+              "y": -0.1682,
+              "z": 1.0388,
+              "roll": -3.23,
+              "pitch": 2.82,
+              "yaw": 63.41,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1563,
+              "y": -0.1666,
+              "z": 0.9555,
+              "roll": -0.06,
+              "pitch": 42.68,
+              "yaw": 132.17,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 73,
+      "sim_time_s": 51.35,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1179,
+              "y": -0.1682,
+              "z": 1.0519,
+              "roll": -3.27,
+              "pitch": 2.77,
+              "yaw": 63.41,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1531,
+              "y": -0.172,
+              "z": 0.9825,
+              "roll": -10.37,
+              "pitch": 40.77,
+              "yaw": 125.31,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 74,
+      "sim_time_s": 52.05,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1181,
+              "y": -0.1681,
+              "z": 1.065,
+              "roll": -3.3,
+              "pitch": 2.73,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1498,
+              "y": -0.1776,
+              "z": 1.0089,
+              "roll": -19.99,
+              "pitch": 38.01,
+              "yaw": 119.21,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 75,
+      "sim_time_s": 52.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1183,
+              "y": -0.1681,
+              "z": 1.0781,
+              "roll": -3.34,
+              "pitch": 2.69,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1463,
+              "y": -0.1834,
+              "z": 1.0346,
+              "roll": -28.83,
+              "pitch": 34.53,
+              "yaw": 113.99,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 76,
+      "sim_time_s": 53.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1185,
+              "y": -0.168,
+              "z": 1.0912,
+              "roll": -3.38,
+              "pitch": 2.65,
+              "yaw": 63.4,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1427,
+              "y": -0.1894,
+              "z": 1.0595,
+              "roll": -36.91,
+              "pitch": 30.47,
+              "yaw": 109.66,
+              "gripper": 0.005
+            },
+            "duration_s": 0.4
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 77,
+      "sim_time_s": 54.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0981,
+              "y": -0.1712,
+              "z": 1.0847,
+              "roll": -2.12,
+              "pitch": 10.26,
+              "yaw": 75.27,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1355,
+              "y": -0.1934,
+              "z": 1.053,
+              "roll": -38.4,
+              "pitch": 27.61,
+              "yaw": 105.55,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 78,
+      "sim_time_s": 54.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0775,
+              "y": -0.1698,
+              "z": 1.0767,
+              "roll": 0.78,
+              "pitch": 17.43,
+              "yaw": 87.71,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.128,
+              "y": -0.197,
+              "z": 1.0461,
+              "roll": -39.62,
+              "pitch": 24.65,
+              "yaw": 101.62,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.08,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 79,
+      "sim_time_s": 55.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0577,
+              "y": -0.164,
+              "z": 1.0668,
+              "roll": 5.43,
+              "pitch": 23.79,
+              "yaw": 101.08,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1201,
+              "y": -0.2001,
+              "z": 1.0389,
+              "roll": -40.6,
+              "pitch": 21.63,
+              "yaw": 97.85,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.03,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.07,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 80,
+      "sim_time_s": 56.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0397,
+              "y": -0.1543,
+              "z": 1.0546,
+              "roll": 11.86,
+              "pitch": 28.92,
+              "yaw": 115.68,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1118,
+              "y": -0.2027,
+              "z": 1.0313,
+              "roll": -41.35,
+              "pitch": 18.56,
+              "yaw": 94.21,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.73,
+              "right": 0.66
+            },
+            "orientation_error_deg": {
+              "left": 1.39,
+              "right": 1.19
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 81,
+      "sim_time_s": 56.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0482,
+              "y": -0.1541,
+              "z": 1.061,
+              "roll": 2.4,
+              "pitch": 31.71,
+              "yaw": 114.0,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0991,
+              "y": -0.2073,
+              "z": 1.0415,
+              "roll": -54.29,
+              "pitch": 14.12,
+              "yaw": 90.31,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.09
+            },
+            "orientation_error_deg": {
+              "left": 0.06,
+              "right": 0.16
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 82,
+      "sim_time_s": 57.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0564,
+              "y": -0.1548,
+              "z": 1.0651,
+              "roll": -7.45,
+              "pitch": 34.22,
+              "yaw": 111.75,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0853,
+              "y": -0.2123,
+              "z": 1.05,
+              "roll": -66.68,
+              "pitch": 8.96,
+              "yaw": 87.58,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.12,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.26,
+              "right": 0.15
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 83,
+      "sim_time_s": 58.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0639,
+              "y": -0.1561,
+              "z": 1.0671,
+              "roll": -17.69,
+              "pitch": 36.37,
+              "yaw": 108.93,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0709,
+              "y": -0.2175,
+              "z": 1.0565,
+              "roll": -78.68,
+              "pitch": 3.35,
+              "yaw": 86.05,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.15,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.32,
+              "right": 0.13
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 84,
+      "sim_time_s": 58.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0703,
+              "y": -0.1581,
+              "z": 1.067,
+              "roll": -28.32,
+              "pitch": 38.06,
+              "yaw": 105.61,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0563,
+              "y": -0.2227,
+              "z": 1.0609,
+              "roll": -90.53,
+              "pitch": -2.44,
+              "yaw": 85.71,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.17,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.35,
+              "right": 0.12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 85,
+      "sim_time_s": 59.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0752,
+              "y": -0.1606,
+              "z": 1.0651,
+              "roll": -39.27,
+              "pitch": 39.22,
+              "yaw": 101.87,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0419,
+              "y": -0.2278,
+              "z": 1.0633,
+              "roll": -102.45,
+              "pitch": -8.19,
+              "yaw": 86.58,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.13,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.25,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 86,
+      "sim_time_s": 60.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0785,
+              "y": -0.1635,
+              "z": 1.0615,
+              "roll": -50.44,
+              "pitch": 39.81,
+              "yaw": 97.86,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0281,
+              "y": -0.2326,
+              "z": 1.0638,
+              "roll": -114.68,
+              "pitch": -13.62,
+              "yaw": 88.67,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 87,
+      "sim_time_s": 60.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.0799,
+              "y": -0.1667,
+              "z": 1.0566,
+              "roll": -61.68,
+              "pitch": 39.78,
+              "yaw": 93.77,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0155,
+              "y": -0.237,
+              "z": 1.0625,
+              "roll": -127.44,
+              "pitch": -18.49,
+              "yaw": 91.98,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.17,
+              "right": 0.26
+            },
+            "orientation_error_deg": {
+              "left": 0.31,
+              "right": 0.64
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 88,
+      "sim_time_s": 61.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.092,
+              "y": -0.1767,
+              "z": 1.0727,
+              "roll": -61.68,
+              "pitch": 39.78,
+              "yaw": 93.77,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.033,
+              "y": -0.2267,
+              "z": 1.0443,
+              "roll": -127.35,
+              "pitch": -19.63,
+              "yaw": 94.81,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.09,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 89,
+      "sim_time_s": 62.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1042,
+              "y": -0.1867,
+              "z": 1.0887,
+              "roll": -61.68,
+              "pitch": 39.78,
+              "yaw": 93.77,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0506,
+              "y": -0.2161,
+              "z": 1.026,
+              "roll": -127.32,
+              "pitch": -20.78,
+              "yaw": 97.65,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.02
+            },
+            "orientation_error_deg": {
+              "left": 0.14,
+              "right": 0.03
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 90,
+      "sim_time_s": 62.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1164,
+              "y": -0.1967,
+              "z": 1.1048,
+              "roll": -61.68,
+              "pitch": 39.78,
+              "yaw": 93.77,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0681,
+              "y": -0.2052,
+              "z": 1.0078,
+              "roll": -127.34,
+              "pitch": -21.93,
+              "yaw": 100.52,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.09,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 91,
+      "sim_time_s": 63.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1333,
+              "y": -0.2044,
+              "z": 1.0762,
+              "roll": -76.09,
+              "pitch": 35.91,
+              "yaw": 84.9,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0751,
+              "y": -0.2006,
+              "z": 1.0171,
+              "roll": -136.43,
+              "pitch": -21.78,
+              "yaw": 105.87,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.14,
+              "right": 0.05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 92,
+      "sim_time_s": 64.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1459,
+              "y": -0.2106,
+              "z": 1.0456,
+              "roll": -88.91,
+              "pitch": 30.51,
+              "yaw": 77.84,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0819,
+              "y": -0.1961,
+              "z": 1.0266,
+              "roll": -145.42,
+              "pitch": -20.84,
+              "yaw": 111.1,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.04,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.12,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 93,
+      "sim_time_s": 64.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1541,
+              "y": -0.2154,
+              "z": 1.0141,
+              "roll": -100.26,
+              "pitch": 23.99,
+              "yaw": 72.62,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0886,
+              "y": -0.1916,
+              "z": 1.0362,
+              "roll": -154.22,
+              "pitch": -19.17,
+              "yaw": 116.08,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.13,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 94,
+      "sim_time_s": 65.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1576,
+              "y": -0.2188,
+              "z": 0.9827,
+              "roll": -110.45,
+              "pitch": 16.72,
+              "yaw": 69.06,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0951,
+              "y": -0.1871,
+              "z": 1.0458,
+              "roll": -162.73,
+              "pitch": -16.81,
+              "yaw": 120.67,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.07,
+              "right": 0.06
+            },
+            "orientation_error_deg": {
+              "left": 0.18,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 95,
+      "sim_time_s": 66.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1567,
+              "y": -0.2206,
+              "z": 0.9523,
+              "roll": -119.88,
+              "pitch": 8.99,
+              "yaw": 66.96,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1014,
+              "y": -0.1826,
+              "z": 1.0556,
+              "roll": -170.91,
+              "pitch": -13.84,
+              "yaw": 124.8,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.06
+            },
+            "orientation_error_deg": {
+              "left": 0.13,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 96,
+      "sim_time_s": 66.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1591,
+              "y": -0.2242,
+              "z": 0.9574,
+              "roll": -119.88,
+              "pitch": 8.99,
+              "yaw": 66.96,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1009,
+              "y": -0.18,
+              "z": 1.0497,
+              "roll": -160.6,
+              "pitch": -16.98,
+              "yaw": 118.13,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.06
+            },
+            "orientation_error_deg": {
+              "left": 0.11,
+              "right": 0.11
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 97,
+      "sim_time_s": 67.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1616,
+              "y": -0.2278,
+              "z": 0.9626,
+              "roll": -119.88,
+              "pitch": 8.99,
+              "yaw": 66.96,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1002,
+              "y": -0.1771,
+              "z": 1.0445,
+              "roll": -149.84,
+              "pitch": -18.89,
+              "yaw": 110.89,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.11,
+              "right": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 98,
+      "sim_time_s": 68.12,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1641,
+              "y": -0.2315,
+              "z": 0.9677,
+              "roll": -119.88,
+              "pitch": 8.99,
+              "yaw": 66.96,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.0996,
+              "y": -0.1741,
+              "z": 1.0399,
+              "roll": -138.83,
+              "pitch": -19.46,
+              "yaw": 103.34,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.06,
+              "right": 0.04
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 99,
+      "sim_time_s": 68.78,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1765,
+              "y": -0.2399,
+              "z": 0.9675,
+              "roll": -119.88,
+              "pitch": 8.99,
+              "yaw": 66.96,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.112,
+              "y": -0.1657,
+              "z": 1.04,
+              "roll": -138.83,
+              "pitch": -19.46,
+              "yaw": 103.34,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.08
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 100,
+      "sim_time_s": 69.45,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.1889,
+              "y": -0.2482,
+              "z": 0.9674,
+              "roll": -119.88,
+              "pitch": 8.99,
+              "yaw": 66.96,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.1245,
+              "y": -0.1573,
+              "z": 1.0402,
+              "roll": -138.83,
+              "pitch": -19.46,
+              "yaw": 103.34,
+              "gripper": 0.005
+            },
+            "duration_s": 0.36
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.05,
+              "right": 0.05
+            },
+            "orientation_error_deg": {
+              "left": 0.1,
+              "right": 0.09
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 101,
+      "sim_time_s": 70.65,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.22,
+              "y": -0.12,
+              "z": 1.015,
+              "roll": 0.0,
+              "pitch": 68.0,
+              "yaw": 76.37,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.22,
+              "y": -0.12,
+              "z": 1.015,
+              "roll": 0.0,
+              "pitch": 68.0,
+              "yaw": 103.63,
+              "gripper": 0.005
+            },
+            "duration_s": 0.9
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.02,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.04,
+              "right": 0.07
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 102,
+      "sim_time_s": 71.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.3535,
+              "y": -0.0502,
+              "z": 0.925,
+              "roll": 0.0,
+              "pitch": 72.0,
+              "yaw": 97.62,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.3956,
+              "y": -0.1598,
+              "z": 0.925,
+              "roll": 0.0,
+              "pitch": 72.0,
+              "yaw": 71.77,
+              "gripper": 0.005
+            },
+            "duration_s": 0.8
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.25,
+              "right": 0.03
+            },
+            "orientation_error_deg": {
+              "left": 0.44,
+              "right": 0.06
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 103,
+      "sim_time_s": 72.75,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.3788,
+              "y": -0.0419,
+              "z": 0.86,
+              "roll": 0.0,
+              "pitch": 72.0,
+              "yaw": 97.62,
+              "gripper": 0.005
+            },
+            "right": {
+              "x": 0.3573,
+              "y": -0.1751,
+              "z": 0.86,
+              "roll": 0.0,
+              "pitch": 72.0,
+              "yaw": 71.77,
+              "gripper": 0.005
+            },
+            "duration_s": 0.7
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.13,
+              "right": 0.09
+            },
+            "orientation_error_deg": {
+              "left": 0.21,
+              "right": 0.17
+            }
+          }
+        }
+      ]
+    },
+    {
+      "turn": 104,
+      "sim_time_s": 73.6,
+      "tools": [
+        {
+          "name": "move_arm",
+          "args": {
+            "left": {
+              "x": -0.3788,
+              "y": -0.0419,
+              "z": 0.86,
+              "roll": 0.0,
+              "pitch": 72.0,
+              "yaw": 97.62,
+              "gripper": 0.044
+            },
+            "right": {
+              "x": 0.3573,
+              "y": -0.1751,
+              "z": 0.86,
+              "roll": 0.0,
+              "pitch": 72.0,
+              "yaw": 71.77,
+              "gripper": 0.044
+            },
+            "duration_s": 0.55
+          },
+          "result": {
+            "status": "ok",
+            "moved": [
+              "left",
+              "right"
+            ],
+            "ik_error_cm": {
+              "left": 0.0,
+              "right": 0.0
+            },
+            "orientation_error_deg": {
+              "left": 0.0,
+              "right": 0.0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

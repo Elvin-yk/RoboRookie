@@ -1,4 +1,4 @@
-"""Check the first playable frame (t=0) and repeat after two seconds with idle arms for any task all 5 tasks."""
+"""Check the first playable frame (t=0) and repeat after two seconds with idle arms for any RoboRookie task."""
 import argparse
 import os
 import sys
@@ -8,7 +8,19 @@ from pathlib import Path
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--task", default="fruit_basket", choices=["cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket"])
+parser.add_argument(
+    "--task",
+    default="fruit_basket",
+    choices=[
+        "cabinet_gold",
+        "cat_litter",
+        "foam_parcel",
+        "valet_tokens",
+        "fruit_basket",
+        "luban_lock",
+        "interlocked_claws",
+    ],
+)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--out", type=Path)
 AppLauncher.add_app_launcher_args(parser)
@@ -160,7 +172,53 @@ def check_fruit_basket(env, prev_centers=None):
     return c
 
 
-CHECKERS = {"cabinet_gold": check_cabinet_gold, "cat_litter": check_cat_litter, "foam_parcel": check_foam_parcel, "valet_tokens": check_valet_tokens, "fruit_basket": check_fruit_basket}
+def check_luban_lock(env, prev=None):
+    _, b_pos, b_spd = _read_group(env, "bars")
+    assert len(b_pos) == 6, f"luban_lock expected 6 bars, got {len(b_pos)}"
+    snap = env.verifier.inspect(grip=None, check_settled=True)
+    max_spd_mm = float(b_spd.max(initial=0.0) * 1000.0)
+    drift_mm = float(np.linalg.norm(b_pos - prev, axis=1).max() * 1000.0) if prev is not None else 0.0
+    min_z = float(b_pos[:, 2].min())
+    print(
+        f"[luban_lock seed={env.seed} t={env.sim_time_s:.2f}] bars={len(b_pos)} "
+        f"min_z={min_z:.4f} max_spd={max_spd_mm:.2f}mm/s drift={drift_mm:.2f}mm world_complete={snap.world_complete}",
+        flush=True,
+    )
+    assert not snap.world_complete, "luban_lock must not start complete at t=0"
+    assert min_z >= TABLE_Z - 0.005, f"luban_lock bar fell below tabletop: {min_z:.4f}"
+    if prev is not None:
+        assert max_spd_mm <= 40.0 and drift_mm <= 8.0, f"luban_lock unstable after 2s idle: spd={max_spd_mm:.2f} drift={drift_mm:.2f}"
+    return b_pos
+
+
+def check_interlocked_claws(env, prev=None):
+    _, c_pos, c_spd = _read_group(env, "claws")
+    assert len(c_pos) == 2, f"interlocked_claws expected 2 claws, got {len(c_pos)}"
+    snap = env.verifier.inspect(grip=None, check_settled=True)
+    max_spd_mm = float(c_spd.max(initial=0.0) * 1000.0)
+    drift_mm = float(np.linalg.norm(c_pos - prev, axis=1).max() * 1000.0) if prev is not None else 0.0
+    sep_mm = snap.detail.get("separating_plane_gap_mm")
+    print(
+        f"[interlocked_claws seed={env.seed} t={env.sim_time_s:.2f}] claws={len(c_pos)} "
+        f"sep_gap={sep_mm}mm max_spd={max_spd_mm:.2f}mm/s drift={drift_mm:.2f}mm world_complete={snap.world_complete}",
+        flush=True,
+    )
+    assert not snap.world_complete, "interlocked_claws must not start complete at t=0"
+    assert sep_mm is not None and sep_mm < 0.0, f"interlocked_claws not interlocked at t=0: sep_gap={sep_mm}mm"
+    if prev is not None:
+        assert max_spd_mm <= 40.0 and drift_mm <= 8.0, f"interlocked_claws unstable after 2s idle: spd={max_spd_mm:.2f} drift={drift_mm:.2f}"
+    return c_pos
+
+
+CHECKERS = {
+    "cabinet_gold": check_cabinet_gold,
+    "cat_litter": check_cat_litter,
+    "foam_parcel": check_foam_parcel,
+    "valet_tokens": check_valet_tokens,
+    "fruit_basket": check_fruit_basket,
+    "luban_lock": check_luban_lock,
+    "interlocked_claws": check_interlocked_claws,
+}
 
 
 def main():

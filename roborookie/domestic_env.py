@@ -985,6 +985,36 @@ ROOM_THEMES: dict[str, RoomTheme] = {
         backsplash_tex="marble_mosaic_tiles",
         kitchen_cabinets_under_table=True,
     ),
+    "luban_lock": RoomTheme(
+        name="warm_craftsman_study",
+        hdri_name="lythwood_lounge",
+        hdri_intensity=1120.0,
+        hdri_yaw_deg=40.0,
+        sun_intensity=1420.0,
+        sun_color=(1.0, 0.95, 0.86),
+        sun_rot_xyz=(42.0, -28.0, 24.0),
+        table_tex="wood_table_001",
+        table_tint=(0.79, 0.70, 0.58),
+        table_uv_m=0.85,
+        floor_tex="herringbone_parquet",
+        wall_tex="white_plaster_02",
+        wall_tint=(0.91, 0.88, 0.82),
+    ),
+    "interlocked_claws": RoomTheme(
+        name="modern_design_studio",
+        hdri_name="anniversary_lounge",
+        hdri_intensity=1160.0,
+        hdri_yaw_deg=60.0,
+        sun_intensity=1460.0,
+        sun_color=(1.0, 0.96, 0.89),
+        sun_rot_xyz=(44.0, -26.0, 26.0),
+        table_tex="american_walnut_veneer",
+        table_tint=(0.82, 0.74, 0.64),
+        table_uv_m=0.80,
+        floor_tex="oak_wood_planks",
+        wall_tex="plaster_grey_04",
+        wall_tint=(0.88, 0.87, 0.84),
+    ),
 }
 
 
@@ -996,6 +1026,7 @@ class DomesticSceneBuilder:
         self.task_id = task_id
         self.theme = theme or ROOM_THEMES[task_id]
         self.enable_depth = bool(enable_depth)
+        self.enable_review_cameras = os.environ.get("ROBOROOKIE_DISABLE_REVIEW_CAMERAS", "0") != "1"
         self.sim = sim_utils.SimulationContext(
             sim_utils.SimulationCfg(
                 dt=PHYSICS_DT,
@@ -1109,7 +1140,7 @@ class DomesticSceneBuilder:
             create_uv_box_mesh(self.stage, "/World/Room/Backsplash", (4.8, 0.015, 0.85), (0.0, 1.492, 1.18), m_bs, uv_tile_m=0.55)
 
         # Back credenza / sideboard counter along back wall (Y=+1.18, Z=0..0.78) to display domestic props!
-        wood_t = find_ph_tex("american_walnut_veneer" if self.task_id in ("cabinet_gold", "valet_tokens") else "kitchen_wood")
+        wood_t = find_ph_tex("american_walnut_veneer" if self.task_id in ("cabinet_gold", "valet_tokens", "luban_lock", "interlocked_claws") else "kitchen_wood")
         m_side = bind_pbr_material(
             self.stage, "/World/Looks/BackCounterMat",
             wood_t.get("albedo"), wood_t.get("rough"), wood_t.get("normal"),
@@ -1276,6 +1307,30 @@ class DomesticSceneBuilder:
             self._safe_prop("KitchenTowel", find_simready_usd("cleaning_towel_folded_a01"), (0.58, 0.04), TABLE_Z, yaw_deg=8.0, target_max_dim=0.22)
             self._safe_prop("KitchenClock", find_simready_usd("decor_wallClock_a01") or find_polyhaven_usd("wall_clock"), (1.28, 1.46), 1.55, yaw_deg=0.0, target_max_dim=0.32)
 
+        elif tid == "luban_lock":
+            # Warm Craftsman Study Desk
+            self._safe_prop("WallPainting", find_simready_usd("decor_painting_a01"), (0.40, 1.46), 1.18, yaw_deg=0.0, target_max_dim=0.72)
+            _add_practical_lamp("CraftLamp", -0.74, 1.16, back_z)
+            self._safe_prop("BackEncyclopedia", find_polyhaven_usd("book_encyclopedia_set_01"), (-0.24, 1.18), back_z, yaw_deg=8.0, target_max_dim=0.34)
+            self._safe_prop("BackVase", find_polyhaven_usd("ceramic_vase_01"), (0.24, 1.16), back_z, yaw_deg=0.0, target_height=0.34)
+            self._safe_prop("StudyPlant", find_polyhaven_usd("potted_plant_01"), (0.78, 1.15), back_z, yaw_deg=25.0, target_height=0.46)
+            self._safe_prop("DeskBookA", find_simready_usd("decor_book_b05"), (0.58, 0.26), TABLE_Z, yaw_deg=-18.0, target_max_dim=0.24)
+            self._safe_prop("DeskSucculent", find_polyhaven_usd("potted_plant_04"), (0.60, 0.02), TABLE_Z, yaw_deg=30.0, target_height=0.17)
+            self._safe_prop("DeskMug", find_simready_usd("dishware_mug_a01"), (-0.60, 0.22), TABLE_Z, yaw_deg=40.0, target_height=0.095)
+            self._safe_prop("FloorPlant", find_simready_usd("decor_plant_big_potted_c01"), (1.42, 0.80), 0.0, yaw_deg=-20.0, target_height=1.22)
+
+        elif tid == "interlocked_claws":
+            # Modern Design Studio Console
+            self._safe_prop("WallPainting", find_simready_usd("decor_painting_a01"), (0.38, 1.46), 1.20, yaw_deg=0.0, target_max_dim=0.74)
+            _add_practical_lamp("StudioLamp", -0.68, 1.16, back_z)
+            self._safe_prop("BackBooks", find_polyhaven_usd("book_encyclopedia_set_01"), (-0.20, 1.17), back_z, yaw_deg=6.0, target_max_dim=0.32)
+            self._safe_prop("BackFrame", find_simready_usd("decor_photoFrame_a01"), (0.26, 1.16), back_z, yaw_deg=-12.0, target_height=0.25)
+            self._safe_prop("BackPlant", find_polyhaven_usd("potted_plant_02"), (0.74, 1.15), back_z, yaw_deg=30.0, target_height=0.38)
+            self._safe_prop("SidePlant", find_polyhaven_usd("potted_plant_04"), (-0.61, 0.26), TABLE_Z, yaw_deg=26.0, target_height=0.21)
+            self._safe_prop("DeskMug", find_simready_usd("dishware_mug_a01"), (-0.58, 0.02), TABLE_Z, yaw_deg=32.0, target_height=0.095)
+            self._safe_prop("CornerBook", find_simready_usd("decor_book_b02"), (0.59, 0.26), TABLE_Z, yaw_deg=-20.0, target_max_dim=0.24)
+            self._safe_prop("FloorPlant", find_simready_usd("decor_plant_big_potted_c01"), (-1.40, 0.80), 0.0, yaw_deg=15.0, target_height=1.24)
+
     def _build_robots_and_cameras(self):
         self.left_arm = Articulation(make_x5_cfg("/World/LeftArm", (-0.30, -0.45, TABLE_Z)))
         self.right_arm = Articulation(make_x5_cfg("/World/RightArm", (0.30, -0.45, TABLE_Z)))
@@ -1300,15 +1355,19 @@ class DomesticSceneBuilder:
             update_latest_camera_pose=self.enable_depth,
             spawn=sim_utils.PinholeCameraCfg(focal_length=13.0, horizontal_aperture=20.955, clipping_range=WRIST_CAM_CLIPPING),
         ))
-        # High-res review & showcase cameras (1280x720) for visual realism audit (Astra!)
-        self.cam_hero = Camera(CameraCfg(
-            prim_path="/World/CamHero", update_period=0.0, height=720, width=1280, data_types=["rgb"],
-            spawn=sim_utils.PinholeCameraCfg(focal_length=24.0, horizontal_aperture=36.0, clipping_range=(0.02, 15.0)),
-        ))
-        self.cam_closeup = Camera(CameraCfg(
-            prim_path="/World/CamCloseup", update_period=0.0, height=720, width=1280, data_types=["rgb"],
-            spawn=sim_utils.PinholeCameraCfg(focal_length=35.0, horizontal_aperture=36.0, clipping_range=(0.02, 10.0)),
-        ))
+        # High-res review & showcase cameras (1280x720) for visual realism audit; skipped in env_server to save VRAM.
+        if self.enable_review_cameras:
+            self.cam_hero = Camera(CameraCfg(
+                prim_path="/World/CamHero", update_period=0.0, height=720, width=1280, data_types=["rgb"],
+                spawn=sim_utils.PinholeCameraCfg(focal_length=24.0, horizontal_aperture=36.0, clipping_range=(0.02, 15.0)),
+            ))
+            self.cam_closeup = Camera(CameraCfg(
+                prim_path="/World/CamCloseup", update_period=0.0, height=720, width=1280, data_types=["rgb"],
+                spawn=sim_utils.PinholeCameraCfg(focal_length=35.0, horizontal_aperture=36.0, clipping_range=(0.02, 10.0)),
+            ))
+        else:
+            self.cam_hero = None
+            self.cam_closeup = None
 
     def start_and_settle(
         self,
@@ -1390,14 +1449,16 @@ class DomesticSceneBuilder:
             torch.tensor([[0.0, -0.82, TABLE_Z + 0.64]], device="cuda:0"),
             torch.tensor([[0.0, -0.06, TABLE_Z + 0.05]], device="cuda:0"),
         )
-        self.cam_hero.set_world_poses_from_view(
-            torch.tensor([list(hero_eye)], device="cuda:0"),
-            torch.tensor([list(hero_tgt)], device="cuda:0"),
-        )
-        self.cam_closeup.set_world_poses_from_view(
-            torch.tensor([list(closeup_eye)], device="cuda:0"),
-            torch.tensor([list(closeup_tgt)], device="cuda:0"),
-        )
+        if self.cam_hero is not None:
+            self.cam_hero.set_world_poses_from_view(
+                torch.tensor([list(hero_eye)], device="cuda:0"),
+                torch.tensor([list(hero_tgt)], device="cuda:0"),
+            )
+        if self.cam_closeup is not None:
+            self.cam_closeup.set_world_poses_from_view(
+                torch.tensor([list(closeup_eye)], device="cuda:0"),
+                torch.tensor([list(closeup_tgt)], device="cuda:0"),
+            )
 
         # Physics settling loop (60Hz)
         for _ in range(settle_steps):
@@ -1422,7 +1483,8 @@ class DomesticSceneBuilder:
         for _ in range(18):
             self.sim.render()
         for cam in (self.cam_head, self.cam_left_wrist, self.cam_right_wrist, self.cam_hero, self.cam_closeup):
-            cam.update(dt=PHYSICS_DT)
+            if cam is not None:
+                cam.update(dt=PHYSICS_DT)
 
     def read_rgb(self, cam: Camera) -> np.ndarray:
         rgb = cam.data.output["rgb"][0, :, :, :3].detach().cpu().numpy()

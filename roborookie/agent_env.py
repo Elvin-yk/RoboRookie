@@ -34,7 +34,7 @@ from roborookie.core import (
 )
 from roborookie.depth_3d import DepthFrame, query_pixel_to_3d
 from roborookie.domestic_env import sync_wrist_cameras
-from roborookie.protocol import BudgetCfg, format_task_instruction, normalize_track
+from roborookie.protocol import AUTO_COMPLETE_TASKS, BudgetCfg, format_task_instruction, normalize_track
 from roborookie.x5_ik import make_x5_planner, solve_tip
 from roborookie.scenes import SCENE_BUILDERS
 from roborookie.verifier import BlackBoxVerifier, GripperState
@@ -77,6 +77,19 @@ def quat_wxyz_to_rpy_deg(q: torch.Tensor) -> list[float]:
     else:
         roll = math.atan2(r21, r22)
         yaw = math.atan2(r10, r00)
+    return [round(math.degrees(roll), 1), round(math.degrees(pitch), 1), round(math.degrees(yaw), 1)]
+
+
+def _rotmat_to_rpy_deg(R: np.ndarray) -> list[float]:
+    """Exact inverse of extrinsic XYZ R = Rz(yaw) @ Ry(pitch) @ Rx(roll) -> [roll_deg, pitch_deg, yaw_deg]."""
+    sp = max(-1.0, min(1.0, -float(R[2, 0])))
+    pitch = math.asin(sp)
+    if abs(abs(sp) - 1.0) < 1e-6:
+        roll = 0.0
+        yaw = math.atan2(-float(R[0, 1]), float(R[1, 1]))
+    else:
+        roll = math.atan2(float(R[2, 1]), float(R[2, 2]))
+        yaw = math.atan2(float(R[1, 0]), float(R[0, 0]))
     return [round(math.degrees(roll), 1), round(math.degrees(pitch), 1), round(math.degrees(yaw), 1)]
 
 
@@ -283,7 +296,7 @@ class RoboRookieAgentEnv:
                 self._sync_wrist_cameras()
                 self.env.sim.render()
             self.sim_steps += 1
-            if self.task_id == "cat_litter" and (self.sim_steps % 4 == 0):
+            if self.task_id in ("cat_litter", "luban_lock", "interlocked_claws") and (self.sim_steps % 4 == 0):
                 self.verifier.record_step(self._gripper_state())
             if do_rec and self._w_tl is not None:
                 for cam in (self.env.cam_head, self.env.cam_left_wrist, self.env.cam_right_wrist):
@@ -356,6 +369,13 @@ class RoboRookieAgentEnv:
             self.sim_time_s,
             self.calls_used,
         )
+
+        # Fixed-condition tasks (e.g. luban_lock, interlocked_claws) immediately succeed once the exact world condition holds.
+        if not self.is_terminated and getattr(self, "task_id", None) in AUTO_COMPLETE_TASKS:
+            snap_auto = self.verifier.inspect(grip=self._gripper_state(), check_settled=True)
+            if snap_auto.world_complete:
+                self.calls_used += 1
+                self.termination_reason = "world_condition_met"
 
         # Optional hidden harness sim-time safety cap (None by default)
         if not self.is_terminated and self._available_steps(1) == 0:
@@ -639,6 +659,79 @@ class RoboRookieAgentEnv:
             }
             out["transfer_crate"] = {"center_xyz": [-0.31, -0.04, round(TABLE_Z + 0.112, 4)], "yaw_deg": 8.0}
             out["delivery_zone"] = {"name": "WasteFruitBasket", "center_xyz": [0.31, -0.04, round(TABLE_Z + 0.123, 4)], "yaw_deg": -10.0, "inner_half_xy": [0.090, 0.090]}
+
+        elif self.task_id == "luban_lock":
+            bars = _read_group("bars")
+            bar_meta = {f"LubanBar_{int(b['id'])}": b for b in self.scene_info.get("bars", [])}
+            for b in bars:
+                bm = bar_meta.get(b["name"], {})
+                b["id"] = bm.get("id")
+                b["wood"] = bm.get("name")
+                b["local_axis"] = bm.get("axis")
+                b["bar_length_m"] = self.scene_info.get("bar_length_m", 0.240)
+                b["bar_width_m"] = self.scene_info.get("bar_width_m", 0.0466)
+            out["targets"] = bars
+            out["lock"] = {
+                "mat_center_xy": self.scene_info.get("mat_center_xy"),
+                "lock_center_xyz": self.scene_info.get("lock_center_xyz"),
+                "lock_yaw_deg": self.scene_info.get("lock_yaw_deg", 0.0),
+            }
+
+        elif self.task_id == "interlocked_claws":
+            claw_meta = {c["name"]: c for c in self.scene_info.get("claws", [])}
+            claws = _read_group("claws")
+            grp_c = self.verifier._groups.get("claws")
+            quat_by_name: dict[str, np.ndarray] = {}
+            if grp_c is not None and grp_c.rp is not None:
+                _, q_t = grp_c.rp.get_world_poses()
+                q_np = q_t.detach().cpu().numpy().astype(np.float64)
+                for pth, q in zip(grp_c.rp.prim_paths, q_np):
+                    quat_by_name[pth.split("/")[-1]] = q
+            for cl in claws:
+                cm = claw_meta.get(cl["name"], {})
+                g_off = np.asarray(cm.get("grip_local_pos", [0.0, 0.0, 0.0]), dtype=np.float64)
+                pos_c = np.asarray(cl["center_xyz"], dtype=np.float64)
+                if cl["name"] in quat_by_name:
+                    quat_c = quat_by_name[cl["name"]]
+                    R = _quat_wxyz_to_rotmat(quat_c)
+                else:
+                    r_d, p_d, y_d = (math.radians(float(a)) for a in cl["rpy_deg"])
+                    cr, sr = math.cos(r_d), math.sin(r_d)
+                    cp, sp = math.cos(p_d), math.sin(p_d)
+                    cy, sy = math.cos(y_d), math.sin(y_d)
+                    R = np.array([
+                        [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+                        [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+                        [-sp,     cp * sr,                cp * cr],
+                    ], dtype=np.float64)
+                g_w = pos_c + R @ g_off
+                g_q_loc = np.asarray(cm.get("grip_local_quat_wxyz", [1.0, 0.0, 0.0, 0.0]), dtype=np.float64)
+                R_grip_w = R @ _quat_wxyz_to_rotmat(g_q_loc)
+                cl["color"] = cm.get("color_name")
+                cl["grasp_block_center_xyz"] = [round(float(v), 4) for v in g_w]
+                cl["grasp_block_rpy_deg"] = _rotmat_to_rpy_deg(R_grip_w)
+                cl["grasp_block_size_xyz"] = cm.get("grip_size", [0.030, 0.028, 0.024])
+            out["targets"] = claws
+            out["puzzle"] = {
+                "pair_center_xy": self.scene_info.get("pair_center_xy"),
+                "pair_yaw_deg": self.scene_info.get("pair_yaw_deg"),
+                "scale": self.scene_info.get("scale"),
+                "surface_inset_mm": self.scene_info.get("surface_inset_mm"),
+            }
+            lz = self.scene_info.get("left_zone") or {"name": "LeftDropZone", "center_xy": [-0.34, -0.10], "inner_half_xy": [0.095, 0.100]}
+            rz = self.scene_info.get("right_zone") or {"name": "RightDropZone", "center_xy": [+0.34, -0.10], "inner_half_xy": [0.095, 0.100]}
+            out["delivery_zones"] = {
+                "left": {
+                    "name": lz.get("name", "LeftDropZone"),
+                    "center_xyz": [lz["center_xy"][0], lz["center_xy"][1], round(TABLE_Z, 4)],
+                    "inner_half_xy": lz["inner_half_xy"],
+                },
+                "right": {
+                    "name": rz.get("name", "RightDropZone"),
+                    "center_xyz": [rz["center_xy"][0], rz["center_xy"][1], round(TABLE_Z, 4)],
+                    "inner_half_xy": rz["inner_half_xy"],
+                },
+            }
 
         return out
 

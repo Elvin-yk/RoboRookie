@@ -44,6 +44,55 @@ def vec_sub(a: list[float], b: list[float]) -> list[float]:
     return [a[i] - b[i] for i in range(3)]
 
 
+def vec_add(a: list[float], b: list[float]) -> list[float]:
+    return [a[i] + b[i] for i in range(3)]
+
+
+def rot_rpy(roll_deg: float, pitch_deg: float, yaw_deg: float) -> list[list[float]]:
+    """Extrinsic XYZ rotation matrix R = Rz(yaw) @ Ry(pitch) @ Rx(roll) matching agent_env.py."""
+    r, p, y = math.radians(roll_deg), math.radians(pitch_deg), math.radians(yaw_deg)
+    cr, sr = math.cos(r), math.sin(r)
+    cp, sp = math.cos(p), math.sin(p)
+    cy, sy = math.cos(y), math.sin(y)
+    return [
+        [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+        [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+        [-sp,     cp * sr,                cp * cr],
+    ]
+
+
+def rotmat_to_rpy_deg(R: list[list[float]]) -> list[float]:
+    """Exact inverse of rot_rpy -> [roll_deg, pitch_deg, yaw_deg]."""
+    sp = max(-1.0, min(1.0, -float(R[2][0])))
+    pitch = math.asin(sp)
+    if abs(abs(sp) - 1.0) < 1e-6:
+        roll = 0.0
+        yaw = math.atan2(-float(R[0][1]), float(R[1][1]))
+    else:
+        roll = math.atan2(float(R[2][1]), float(R[2][2]))
+        yaw = math.atan2(float(R[1][0]), float(R[0][0]))
+    return [round(math.degrees(roll), 2), round(math.degrees(pitch), 2), round(math.degrees(yaw), 2)]
+
+
+def mat_vec(M: list[list[float]], v: list[float]) -> list[float]:
+    return [M[i][0] * v[0] + M[i][1] * v[1] + M[i][2] * v[2] for i in range(3)]
+
+
+def matT_vec(M: list[list[float]], v: list[float]) -> list[float]:
+    return [M[0][i] * v[0] + M[1][i] * v[1] + M[2][i] * v[2] for i in range(3)]
+
+
+def mat_mul(A: list[list[float]], B: list[list[float]]) -> list[list[float]]:
+    return [
+        [sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)]
+        for i in range(3)
+    ]
+
+
+def mat_T(M: list[list[float]]) -> list[list[float]]:
+    return [[M[j][i] for j in range(3)] for i in range(3)]
+
+
 class OracleClient:
     """Proxy-free HTTP client for `roborookie/env_server.py` with automatic atomic trace logging."""
 
@@ -53,6 +102,8 @@ class OracleClient:
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self.trace: list[dict[str, Any]] = []
         self._step_idx = 0
+        self.terminated: bool = False
+        self.termination_reason: str = "running"
 
     def health(self) -> dict[str, Any]:
         with self._opener.open(f"{self.base_url}/health", timeout=5.0) as resp:
@@ -88,6 +139,9 @@ class OracleClient:
     def tool(self, name: str, args: dict[str, Any] | None = None, record: bool | None = None) -> dict[str, Any]:
         arguments = args or {}
         resp = self.post("/tool", {"name": name, "arguments": arguments})
+        self.terminated = bool(resp.get("terminated", self.terminated))
+        if "termination_reason" in resp:
+            self.termination_reason = str(resp["termination_reason"])
         res = resp["result"]
         should_record = (name != "get_privileged_state") if record is None else record
         if should_record:
@@ -154,4 +208,37 @@ class OracleClient:
             f"g={g:.3f} -> {st} err={err} unr={unr}",
             flush=True,
         )
+        return res
+
+    def mv_dual(
+        self,
+        left: tuple[float, float, float, float, float, float, float] | None = None,
+        right: tuple[float, float, float, float, float, float, float] | None = None,
+        label: str = "",
+        is_tip: bool = False,
+        z_min: float | None = None,
+        duration_s: float | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {}
+        for side, spec in (("left", left), ("right", right)):
+            if spec is None:
+                continue
+            x, y, z, roll, pitch, yaw, g = spec
+            xyz = cmd_tip(x, y, z, pitch, yaw, z_min=z_min) if is_tip else [round(x, 4), round(y, 4), round(z, 4)]
+            payload[side] = {
+                "x": xyz[0],
+                "y": xyz[1],
+                "z": xyz[2],
+                "roll": round(roll, 2),
+                "pitch": round(pitch, 2),
+                "yaw": round(yaw, 2),
+                "gripper": round(g, 4),
+            }
+        if duration_s is not None:
+            payload["duration_s"] = duration_s
+        res = self.tool("move_arm", payload)
+        st = res.get("status")
+        err = res.get("ik_error_cm")
+        unr = res.get("unreachable")
+        print(f"  [{label}] dual -> {st} err={err} unr={unr}", flush=True)
         return res

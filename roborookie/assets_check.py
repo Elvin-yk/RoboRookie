@@ -24,7 +24,7 @@ from pathlib import Path
 
 MANIFEST_PATH = Path(__file__).resolve().parent / "assets_manifest.json"
 DEFAULT_HF_REPO = "Elvinky/RoboRookie-Assets"
-DEFAULT_HF_REVISION = "5d74aa73793c85e4159287685bc7069752dfd5da"
+DEFAULT_HF_REVISION = "6def7bd1fc47ec696ac007d1c77610dd1880b21f"
 
 
 def resolve_assets_dir(explicit: str | Path | None = None) -> Path:

@@ -25,11 +25,27 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from roborookie.protocol import (  # noqa: E402
+    ALL_EVAL_SEEDS,
+    HIGH_PRECISION_EVAL_SEEDS,
+    OFFICIAL_EVAL_SEEDS,
     VALID_TRACKS,
     normalize_track,
 )
 
-TASKS = ("cabinet_gold", "cat_litter", "foam_parcel", "valet_tokens", "fruit_basket")
+SEARCH_TASKS = tuple(OFFICIAL_EVAL_SEEDS.keys())
+MANIPULATION_TASKS = tuple(HIGH_PRECISION_EVAL_SEEDS.keys())
+ALL_TASKS = tuple(ALL_EVAL_SEEDS.keys())
+TASKS = SEARCH_TASKS  # Backward-compatible alias for v1 5-task search leaderboard
+
+TASK_DISPLAY_NAMES: dict[str, str] = {
+    "cabinet_gold": "Cabinet Gold",
+    "cat_litter": "Cat Litter",
+    "foam_parcel": "Foam Parcel",
+    "valet_tokens": "Valet Tokens",
+    "fruit_basket": "Fruit Basket",
+    "luban_lock": "Luban Lock",
+    "interlocked_claws": "Interlocked Claws",
+}
 
 
 def _slugify(text: str) -> str:
@@ -110,9 +126,11 @@ def aggregate_summaries(
         else None
     )
 
-    # Per-task SR
+    # Per-task SR (always includes the 5 v1 search tasks; adds manipulation tasks when present)
+    present_tasks = {str(s.get("task_id")) for s in summaries}
+    task_keys = list(SEARCH_TASKS) + [t for t in MANIPULATION_TASKS if t in present_tasks]
     per_task: dict[str, float | None] = {}
-    for t in TASKS:
+    for t in task_keys:
         t_eps = [s for s in summaries if s.get("task_id") == t]
         per_task[t] = (
             round(
@@ -124,6 +142,24 @@ def aggregate_summaries(
             if t_eps
             else None
         )
+
+    # Category breakdown when topological manipulation tasks are included
+    suite_metrics: dict[str, Any] | None = None
+    if any(t in present_tasks for t in MANIPULATION_TASKS):
+        def _subset_sr(sub: list[dict[str, Any]]) -> float | None:
+            if not sub:
+                return None
+            ok = sum(1 for s in sub if bool(s.get("B_success")) or s.get("outcome") == "SUCCESS")
+            return round(100.0 * ok / len(sub), 1)
+
+        s_eps = [s for s in summaries if s.get("task_id") in SEARCH_TASKS]
+        m_eps = [s for s in summaries if s.get("task_id") in MANIPULATION_TASKS]
+        suite_metrics = {
+            "search_episodes": len(s_eps),
+            "search_sr": _subset_sr(s_eps),
+            "manipulation_episodes": len(m_eps),
+            "manipulation_sr": _subset_sr(m_eps),
+        }
 
     def _mean(vals: list[float]) -> float | None:
         return round(sum(vals) / len(vals), 2) if vals else None
@@ -189,6 +225,8 @@ def aggregate_summaries(
         "per_task": per_task,
         "notes": notes,
     }
+    if suite_metrics is not None:
+        entry["suite_metrics"] = suite_metrics
     if self_hosted:
         entry["self_hosted"] = True
     return entry
@@ -357,22 +395,25 @@ def render_markdown_table(
         lines.append(row)
 
     if show_per_task:
+        has_manip = any(
+            any((e.get("per_task") or {}).get(t) is not None for t in MANIPULATION_TASKS)
+            for e in entries
+        )
+        pt_tasks = list(ALL_TASKS) if has_manip else list(SEARCH_TASKS)
+        pt_header = "| Model | " + " | ".join(TASK_DISPLAY_NAMES[t] for t in pt_tasks) + " |"
+        pt_align = "| :--- | " + " | ".join(":---:" for _ in pt_tasks) + " |"
         lines.extend([
             "",
             "#### Per-Task Success Rate (SR)",
             "",
-            "| Model | Cabinet Gold | Cat Litter | Foam Parcel | Valet Tokens | Fruit Basket |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: |",
+            pt_header,
+            pt_align,
         ])
         for e in entries:
             pt = e.get("per_task") or {}
             star = "*" if e.get("deviation") else ""
-            lines.append(
-                f"| {e['model']}{star} "
-                f"| {_fmt_metric(pt.get('cabinet_gold'), '%')} | {_fmt_metric(pt.get('cat_litter'), '%')} "
-                f"| {_fmt_metric(pt.get('foam_parcel'), '%')} | {_fmt_metric(pt.get('valet_tokens'), '%')} "
-                f"| {_fmt_metric(pt.get('fruit_basket'), '%')} |"
-            )
+            cells = " | ".join(_fmt_metric(pt.get(t), "%") for t in pt_tasks)
+            lines.append(f"| {e['model']}{star} | {cells} |")
     return "\n".join(lines)
 
 

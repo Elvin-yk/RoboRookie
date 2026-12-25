@@ -375,7 +375,11 @@ def test_issue8_asset_check_detects_missing_can_and_repairs(tmp_path: Path):
     assert "robots/x5/ARX.usd" in rels
     assert "robots/x5/X5A.urdf" in rels
     assert "robots/x5/curobo.yml" in rels
-    assert len(manifest["files"]) == 1246
+    assert "custom_usd/t07_luban_bar_1.usd" in rels
+    assert "custom_usd/t07_luban_meta.json" in rels
+    assert "custom_usd/t08_mclaw_0.usd" in rels
+    assert "custom_usd/t08_mclaw_meta.json" in rels
+    assert len(manifest["files"]) == 1270
 
     # Mini manifest test for fast verification & repair via local HTTP /resolve/ server
     mini_manifest = tmp_path / "mini_manifest.json"
@@ -943,6 +947,7 @@ def test_is_context_window_error_recognizes_llama_cpp_and_providers():
 
 def test_privileged_instruction_and_prompt_formatting():
     from roborookie.protocol import (
+        AUTO_COMPLETE_TASKS,
         SYSTEM_PROMPT_EE,
         TASK_INSTRUCTIONS,
         format_task_instruction,
@@ -952,13 +957,16 @@ def test_privileged_instruction_and_prompt_formatting():
     for tid, raw_instr in TASK_INSTRUCTIONS.items():
         assert format_task_instruction(tid, track="standard") == raw_instr
         assert format_task_instruction(tid, track="depth_3d") == raw_instr
-        inst0 = format_task_instruction(tid, track="privileged", k_total=0)
-        assert "You do not know how many" not in inst0
-        assert "exactly 0 hidden targets" in inst0
-        inst1 = format_task_instruction(tid, track="privileged", k_total=1)
-        assert "exactly 1 hidden target in this episode." in inst1
-        inst3 = format_task_instruction(tid, track="privileged", k_total=3)
-        assert "exactly 3 hidden targets in this episode." in inst3
+        if tid in AUTO_COMPLETE_TASKS:
+            assert format_task_instruction(tid, track="privileged", k_total=1) == raw_instr
+        else:
+            inst0 = format_task_instruction(tid, track="privileged", k_total=0)
+            assert "You do not know how many" not in inst0
+            assert "exactly 0 hidden targets" in inst0
+            inst1 = format_task_instruction(tid, track="privileged", k_total=1)
+            assert "exactly 1 hidden target in this episode." in inst1
+            inst3 = format_task_instruction(tid, track="privileged", k_total=3)
+            assert "exactly 3 hidden targets in this episode." in inst3
         with pytest.raises(ValueError):
             format_task_instruction(tid, track="known_k", k_total=0)
 
@@ -1608,6 +1616,476 @@ def test_issue87_compile_harbor_tasks_budget_overrides(tmp_path: Path):
         compiler.render_task(task_id="cat_litter", seed=0, max_no_phys=-5)
     with pytest.raises(SystemExit):
         compiler.main(["--tasks", "cat_litter", "--seeds", "0", "--max_calls", "-1", "--output", str(tmp_path / "bad")])
+
+
+def test_auto_complete_tasks_terminate_and_score_success():
+    import subprocess
+
+    probe = r"""
+import sys, types
+from types import SimpleNamespace
+
+for mod_name in (
+    "cv2", "imageio", "imageio.v2", "numpy", "torch", "PIL", "PIL.Image", "pxr",
+    "isaacsim", "isaacsim.core", "isaacsim.core.prims",
+    "roborookie.core", "roborookie.depth_3d", "roborookie.domestic_env",
+    "roborookie.x5_ik", "roborookie.scenes",
+):
+    sys.modules[mod_name] = types.ModuleType(mod_name)
+
+sys.modules["pxr"].Usd = object
+sys.modules["isaacsim.core.prims"].RigidPrim = object
+sys.modules["PIL"].Image = object
+sys.modules["PIL.Image"].Image = object
+sys.modules["roborookie.core"].PHYSICS_DT = 1.0 / 60.0
+sys.modules["roborookie.core"].TABLE_Z = 0.765
+sys.modules["roborookie.core"].quat_axis_angle_error = lambda a, b: 0.0
+sys.modules["roborookie.depth_3d"].DepthFrame = object
+sys.modules["roborookie.depth_3d"].query_pixel_to_3d = lambda *a, **k: {}
+sys.modules["roborookie.domestic_env"].sync_wrist_cameras = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].make_x5_planner = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].solve_tip = lambda *a, **k: None
+sys.modules["roborookie.scenes"].SCENE_BUILDERS = {}
+
+from roborookie.agent_env import BudgetCfg, RoboRookieAgentEnv
+from roborookie.protocol import AUTO_COMPLETE_TASKS
+from roborookie.verifier import BlackBoxVerifier, EvalSnapshot
+
+assert {"luban_lock", "interlocked_claws"} <= AUTO_COMPLETE_TASKS
+
+# 1. Fixed-condition tasks auto-terminate as world_condition_met once world_complete becomes True.
+for tid in ("luban_lock", "interlocked_claws"):
+    state = {"complete": False}
+    env = object.__new__(RoboRookieAgentEnv)
+    env.task_id = tid
+    env.budget = BudgetCfg(max_sim_time_s=300.0, max_calls=100, max_consecutive_non_physical=10)
+    env._sim_step_limit = 18000
+    env.sim_steps = 60
+    env.calls_used = 0
+    env.action_calls = 0
+    env.consecutive_non_physical = 0
+    env.done_called = False
+    env.termination_reason = "running"
+    env.last_action_label = "Init"
+    env._gripper_state = lambda: None
+    env.verifier = SimpleNamespace(
+        update_passive=lambda *a, **k: None,
+        inspect=lambda **k: EvalSnapshot(world_complete=state["complete"], k_total=1, recovered=int(state["complete"]), remaining=1 - int(state["complete"]), spill_ratio=0.0),
+    )
+
+    env._post_tool_update(True, "move_arm(right)")
+    assert not env.is_terminated
+    assert env.termination_reason == "running"
+    assert env.calls_used == 0
+
+    state["complete"] = True
+    env._post_tool_update(True, "move_arm(right)")
+    assert env.is_terminated
+    assert env.termination_reason == "world_condition_met"
+    assert env.calls_used == 1
+
+    # 2. BlackBoxVerifier.finalize scores world_condition_met without done() as SUCCESS.
+    ver = object.__new__(BlackBoxVerifier)
+    ver.task_id = tid
+    ver.first_clear_sim_s = 1.0
+    ver.first_clear_call = 1
+    ver.inspect = lambda **k: EvalSnapshot(world_complete=True, k_total=1, recovered=1, remaining=0, spill_ratio=0.0)
+    res_ok = ver.finalize(called_done=False, sim_time_s=1.0, calls_used=1, termination_reason="world_condition_met")
+    assert res_ok["outcome"] == "SUCCESS"
+    assert res_ok["B_success"] is True
+
+    # Early done() while incomplete still produces FALSE_DONE.
+    ver.inspect = lambda **k: EvalSnapshot(world_complete=False, k_total=1, recovered=0, remaining=1, spill_ratio=0.0)
+    res_fd = ver.finalize(called_done=True, sim_time_s=1.0, calls_used=1, termination_reason="agent_called_done")
+    assert res_fd["outcome"] == "FALSE_DONE"
+    assert res_fd["FR_overclaim"] is True
+
+    # Hitting a hidden budget cap without solving still produces FAIL.
+    res_fail = ver.finalize(called_done=False, sim_time_s=300.0, calls_used=100, termination_reason="budget_sim_time_exhausted")
+    assert res_fail["outcome"] == "FAIL"
+"""
+    subprocess.run([sys.executable, "-c", probe], cwd=str(REPO_ROOT), check=True)
+
+
+def test_luban_lock_and_interlocked_claws_verifier_rules():
+    pytest.importorskip("numpy")
+    import subprocess
+
+    probe = r"""
+import json, math, sys, types
+from pathlib import Path
+import numpy as np
+
+for mod_name in ("pxr", "isaacsim", "isaacsim.core", "isaacsim.core.prims", "roborookie.core"):
+    sys.modules[mod_name] = types.ModuleType(mod_name)
+sys.modules["pxr"].Usd = object
+sys.modules["isaacsim.core.prims"].RigidPrim = object
+sys.modules["roborookie.core"].TABLE_Z = 0.765
+
+from roborookie.verifier import BlackBoxVerifier, GripperState
+
+TABLE_Z = 0.765
+open_grip = GripperState((-0.30, -0.30, 1.10), 0.088, (0.30, -0.30, 1.10), 0.088)
+
+class _FakeGroup:
+    def __init__(self, paths, pos, quat, spd):
+        self.paths = list(paths)
+        self._pos = np.asarray(pos, dtype=np.float32)
+        self._quat = np.asarray(quat, dtype=np.float32)
+        self._spd = np.asarray(spd, dtype=np.float32)
+    def poses(self):
+        return self.paths, self._pos, self._quat
+    def positions_and_speeds(self):
+        return self.paths, self._pos, self._spd
+
+# --- 1. Luban Lock: binary Phase-1 gate + fine-grained Phase-2 reassembly (0,2,3,4,5,6) + height-independent release ---
+u = 0.024
+bars_meta = [
+    {"id": 1, "name": "Cherry",       "axis": "X", "assembled_offset": [0.0, 0.0, +u]},
+    {"id": 2, "name": "Walnut",       "axis": "Z", "assembled_offset": [0.0, -u, 0.0]},
+    {"id": 3, "name": "HoneyOak",     "axis": "X", "assembled_offset": [0.0, 0.0, -u]},
+    {"id": 4, "name": "Maple",        "axis": "Y", "assembled_offset": [-u, 0.0, 0.0]},
+    {"id": 5, "name": "SmokedWalnut", "axis": "Z", "assembled_offset": [0.0, +u, 0.0]},
+    {"id": 6, "name": "RosewoodKey",  "axis": "Y", "assembled_offset": [+u, 0.0, 0.0]},
+]
+bar_paths = [f"/World/Task/LubanBar_{b['id']}" for b in bars_meta]
+
+def _rot_z_quat(deg):
+    r = math.radians(deg)
+    return np.array([math.cos(0.5 * r), 0.0, 0.0, math.sin(0.5 * r)], dtype=np.float64)
+
+def _rot_z_mat(deg):
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+
+ver_l = object.__new__(BlackBoxVerifier)
+ver_l.task_id = "luban_lock"
+ver_l.k_total = 6
+ver_l.scene_info = {"bars": bars_meta, "bar_length_m": 0.240, "bar_width_m": 0.0466}
+ver_l.luban_has_disassembled = False
+ver_l.luban_max_min_peer_mm = 0.0
+
+R_true = _rot_z_mat(37.0)
+q_true = _rot_z_quat(37.0)
+ctr_true = np.array([0.12, -0.05, TABLE_Z + 0.1205], dtype=np.float64)
+p_asm = [ctr_true + R_true @ np.asarray(b["assembled_offset"]) for b in bars_meta]
+q_asm = [q_true for _ in bars_meta]
+
+# Phase 1 not yet passed -> assembled pose gives 0/6, world_complete=False
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_asm, [0.0] * 6)}
+s_pre = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_pre.world_complete and s_pre.recovered == 0 and s_pre.completion_rate == 0.0
+
+# Scatter 6 bars flat & parallel along world +Y spaced 6 cm apart in X -> Phase-1 latches True, reassembly = 0/6
+q_align_y = {
+    "X": [0.70710678, 0.0, 0.0, 0.70710678],   # Rz(+90): X -> Y
+    "Y": [1.0, 0.0, 0.0, 0.0],                 # I: Y -> Y
+    "Z": [0.70710678, 0.70710678, 0.0, 0.0],   # Rx(+90): Z -> -Y
+}
+p_scat = [[(-0.35 + i * 0.06), -0.10, TABLE_Z + 0.024] for i in range(6)]
+q_scat = [q_align_y[b["axis"]] for b in bars_meta]
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_scat, q_scat, [0.0] * 6)}
+ver_l.record_step(open_grip)
+assert ver_l.luban_has_disassembled is True
+s_scat = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_scat.world_complete and s_scat.recovered == 0
+
+# Unmated flat perpendicular bars lying side-by-side on tabletop must score 0/6 (pair_tol_m guard)
+p_flat_perp = [list(p) for p in p_scat]
+q_flat_perp = [list(q) for q in q_scat]
+# Put Bar 2 (axis Z -> laid along Y) and Bar 3 (axis X -> stays along X) at same tabletop Z, 24mm apart
+p_flat_perp[1] = [0.0, -0.024, TABLE_Z + 0.024]
+q_flat_perp[1] = q_align_y["Z"]
+p_flat_perp[2] = [0.0, 0.0, TABLE_Z + 0.024]
+q_flat_perp[2] = [1.0, 0.0, 0.0, 0.0]
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_flat_perp, q_flat_perp, [0.0] * 6)}
+s_perp = ver_l.inspect(grip=open_grip, check_settled=True)
+assert s_perp.recovered == 0 and not s_perp.world_complete, f"Flat unmated bars should be 0/6, got {s_perp}"
+
+# Incremental reassembly: 2, 3, 4, 5, 6 bars in rotated lock pose while remaining bars sit far away
+order = [2, 3, 4, 1, 5, 6]
+for n_asm in (2, 3, 4, 5, 6):
+    asm_set = set(order[:n_asm])
+    p_cur, q_cur = [], []
+    for i, b in enumerate(bars_meta):
+        if b["id"] in asm_set:
+            p_cur.append(p_asm[i])
+            q_cur.append(q_asm[i])
+        else:
+            p_cur.append([-0.40 + i * 0.07, 0.18, TABLE_Z + 0.024])
+            q_cur.append(q_align_y[b["axis"]])
+    ver_l._groups = {"bars": _FakeGroup(bar_paths, p_cur, q_cur, [0.0] * 6)}
+    s_n = ver_l.inspect(grip=open_grip, check_settled=True)
+    assert s_n.recovered == n_asm, f"Expected {n_asm}/6, got {s_n.recovered}/6 ({s_n.detail})"
+    assert s_n.world_complete is (n_asm == 6)
+
+# Still gripping protruding end of Bar 6 at TABLE_Z + 0.12 (below old 18.5cm threshold) must block world_complete!
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_asm, [0.0] * 6)}
+bar6_end = p_asm[5] + 0.10 * (R_true @ np.array([0.0, 1.0, 0.0]))
+tip_on_bar6 = tuple(float(v) for v in bar6_end)
+grip_holding_b6 = GripperState((-0.30, -0.30, 1.10), 0.088, tip_on_bar6, 0.047)
+s_held_l = ver_l.inspect(grip=grip_holding_b6, check_settled=True)
+assert not s_held_l.world_complete and s_held_l.recovered == 5, f"Held Bar 6 should block completion: {s_held_l}"
+
+# Wrong 3D notch orientation attacks (rolled/flipped bars at exact assembled centers!) must be rejected,
+# while true symmetries (Bar 1 Rz(180), Bar 6 roll 90) must be accepted!
+def _q_mul(a, b):
+    w1, x1, y1, z1 = a; w2, x2, y2, z2 = b
+    return np.array([
+        w1*w2 - x1*x2 - y1*y2 - z1*z2,
+        w1*x2 + x1*w2 + y1*z2 - z1*y2,
+        w1*y2 - x1*z2 + y1*w2 + z1*x2,
+        w1*z2 + x1*y2 - y1*x2 + z1*w2,
+    ], dtype=np.float64)
+
+q_rx180 = np.array([0.0, 1.0, 0.0, 0.0])
+q_rz90  = np.array([0.70710678, 0.0, 0.0, 0.70710678])
+q_rz180 = np.array([0.0, 0.0, 0.0, 1.0])
+q_ry90  = np.array([0.70710678, 0.0, 0.70710678, 0.0])
+
+# Bar 2 rolled 90 deg around Z -> notches wrong -> must reject!
+q_bad_b2 = list(q_asm); q_bad_b2[1] = _q_mul(q_true, q_rz90)
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_bad_b2, [0.0] * 6)}
+s_bad_b2 = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_bad_b2.world_complete and s_bad_b2.recovered == 5
+
+# Bar 1 flipped upside-down (Rx(180)) -> notch faces +Z instead of -Z -> must reject!
+q_bad_b1 = list(q_asm); q_bad_b1[0] = _q_mul(q_true, q_rx180)
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_bad_b1, [0.0] * 6)}
+s_bad_b1 = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_bad_b1.world_complete and s_bad_b1.recovered == 5
+
+# Bar 1 true symmetry Rz(180) and Bar 6 rolled 90 deg around Y -> must BOTH be accepted!
+q_sym = list(q_asm); q_sym[0] = _q_mul(q_true, q_rz180); q_sym[5] = _q_mul(q_true, q_ry90)
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_asm, q_sym, [0.0] * 6)}
+s_sym = ver_l.inspect(grip=open_grip, check_settled=True)
+assert s_sym.world_complete and s_sym.recovered == 6
+
+# Partially extracted key bar (16 mm sticking out) must NOT be masked by global Kabsch shift!
+p_out16 = [p.copy() for p in p_asm]
+p_out16[5] = p_asm[5] - 0.016 * (R_true @ np.array([0.0, 1.0, 0.0]))
+ver_l._groups = {"bars": _FakeGroup(bar_paths, p_out16, q_asm, [0.0] * 6)}
+s_out16 = ver_l.inspect(grip=open_grip, check_settled=True)
+assert not s_out16.world_complete and s_out16.recovered == 5
+
+# --- 2. Interlocked Claws: left/right drop zones + separating-plane + grasp-block release ---
+spec = json.loads((Path("scripts/assets_src/mclaw/mclaw_tabletop_spec.json")).read_text())
+claw_infos = []
+verts_local = {}
+for cid in (0, 1):
+    cs = spec[f"claw_{cid}"]
+    claw_infos.append({
+        "name": f"Claw_{cid}",
+        "grip_local_pos": cs["grip_local_pos"],
+    })
+    # Bounding cube corners covering the real claw extent (~17cm)
+    verts_local[f"Claw_{cid}"] = np.array([
+        [sx * 0.07, sy * 0.08, sz * 0.04]
+        for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)
+    ], dtype=np.float64)
+
+ver_c = object.__new__(BlackBoxVerifier)
+ver_c.task_id = "interlocked_claws"
+ver_c.k_total = 1
+ver_c.scene_info = {
+    "claws": claw_infos,
+    "left_zone": {"name": "LeftDropZone", "center_xy": [-0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+    "right_zone": {"name": "RightDropZone", "center_xy": [+0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+}
+ver_c._claw_verts_local = verts_local
+ver_c.claws_left_held_steps = 10
+ver_c.claws_right_held_steps = 10
+
+c_paths = ["/World/Task/Claw_0", "/World/Task/Claw_1"]
+q_id = [[1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]
+
+# Interlocked in center -> False
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.04, -0.13, TABLE_Z + 0.046], [0.07, -0.09, TABLE_Z + 0.046]], q_id, [0.0, 0.0])}
+assert not ver_c.inspect(grip=open_grip, check_settled=True).world_complete
+
+# Both placed in left zone -> False
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.36, -0.10, TABLE_Z + 0.046], [-0.30, -0.10, TABLE_Z + 0.046]], q_id, [0.0, 0.0])}
+assert not ver_c.inspect(grip=open_grip, check_settled=True).world_complete
+
+# 1 in left zone + 1 in right zone (both normal and swapped order) -> True
+for p_pair in (
+    [[-0.34, -0.10, TABLE_Z + 0.046], [+0.34, -0.10, TABLE_Z + 0.046]],
+    [[+0.34, -0.10, TABLE_Z + 0.046], [-0.34, -0.10, TABLE_Z + 0.046]],
+):
+    ver_c._groups = {"claws": _FakeGroup(c_paths, p_pair, q_id, [0.0, 0.0])}
+    sc = ver_c.inspect(grip=open_grip, check_settled=True)
+    assert sc.world_complete and sc.recovered == 1 and sc.detail["zones_occupied_1to1"]
+
+# Gripping Claw_1 at its REAL grasp-block offset (9.0 cm from Claw_1 center!) -> must reject!
+p_c1 = np.array([+0.34, -0.10, TABLE_Z + 0.046], dtype=np.float64)
+blk1_w = p_c1 + np.asarray(claw_infos[1]["grip_local_pos"], dtype=np.float64)
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.34, -0.10, TABLE_Z + 0.046], p_c1.tolist()], q_id, [0.0, 0.0])}
+grip_blk1 = GripperState((-0.30, -0.30, 1.10), 0.088, tuple(float(v) for v in blk1_w), 0.028)
+sc_held = ver_c.inspect(grip=grip_blk1, check_settled=True)
+assert not sc_held.world_complete and not sc_held.detail["both_released"], f"Grasp-block grip must block: {sc_held}"
+
+# Floating in mid-air above right zone -> must reject!
+ver_c._groups = {"claws": _FakeGroup(c_paths, [[-0.34, -0.10, TABLE_Z + 0.046], [+0.34, -0.10, TABLE_Z + 0.16]], q_id, [0.0, 0.0])}
+sc_air = ver_c.inspect(grip=open_grip, check_settled=True)
+assert not sc_air.world_complete and not sc_air.detail["both_on_table"]
+"""
+    subprocess.run([sys.executable, "-c", probe], cwd=str(REPO_ROOT), check=True)
+
+
+def test_leaderboard_and_export_support_manipulation_and_7task_suites(tmp_path: Path):
+    from scripts import export_harbor_results as exp
+    from scripts import summarize_leaderboard as sl
+
+    # 1. Summarize mixed 7-task results cleanly
+    summaries = [
+        {"task_id": "cabinet_gold", "seed": 0, "outcome": "SUCCESS", "B_success": True, "W_world_complete": True, "K_total": 1, "recovered": 1, "sim_time_s": 60.0, "spill_ratio": 0.0},
+        {"task_id": "luban_lock", "seed": 0, "outcome": "FAIL", "B_success": False, "W_world_complete": False, "K_total": 6, "recovered": 3, "completion_rate": 0.5, "sim_time_s": 120.0, "spill_ratio": 0.0},
+        {"task_id": "interlocked_claws", "seed": 0, "outcome": "SUCCESS", "B_success": True, "W_world_complete": True, "K_total": 1, "recovered": 1, "completion_rate": 1.0, "sim_time_s": 40.0, "spill_ratio": 0.0},
+    ]
+    entry = sl.aggregate_summaries(summaries, model_id="TestVLM", track="standard")
+    assert entry["per_task"]["cabinet_gold"] == 100.0
+    assert entry["per_task"]["luban_lock"] == 0.0
+    assert entry["per_task"]["interlocked_claws"] == 100.0
+    assert entry["suite_metrics"]["search_sr"] == 100.0
+    assert entry["suite_metrics"]["manipulation_sr"] == 50.0
+    md = sl.render_markdown_table({"tracks": {"standard": {"entries": [entry]}}}, track="standard", include_per_task=True)
+    assert "Luban Lock" in md and "Interlocked Claws" in md
+
+    # 2. Export matrix supports manipulation (24 rows) and all (84 rows) suites cleanly
+    rows_m, _, _ = exp.export_results(
+        jobs_dirs=[],
+        out_dir=tmp_path / "manip",
+        model_name="TestVLM",
+        model_slug="test-vlm",
+        track="standard",
+        init_matrix=True,
+        task_suite="manipulation",
+    )
+    assert len(rows_m) == 24
+    assert {r["task_id"] for r in rows_m} == {"luban_lock", "interlocked_claws"}
+
+    rows_all, _, _ = exp.export_results(
+        jobs_dirs=[],
+        out_dir=tmp_path / "all7",
+        model_name="TestVLM",
+        model_slug="test-vlm",
+        track="standard",
+        init_matrix=True,
+        task_suite="all",
+    )
+    assert len(rows_all) == 84
+    assert {"luban_lock", "interlocked_claws", "cabinet_gold"} <= {r["task_id"] for r in rows_all}
+
+
+def test_privileged_state_for_interlocked_claws_and_luban_lock():
+    pytest.importorskip("numpy")
+    import subprocess
+
+    probe = r"""
+import sys, types
+import numpy as np
+
+for mod_name in (
+    "cv2", "imageio", "imageio.v2", "PIL", "PIL.Image", "torch",
+    "isaacsim", "isaacsim.core", "isaacsim.core.prims", "pxr",
+    "roborookie.core", "roborookie.depth_3d", "roborookie.domestic_env",
+    "roborookie.x5_ik", "roborookie.scenes", "roborookie.verifier",
+):
+    sys.modules[mod_name] = types.ModuleType(mod_name)
+
+class _FakeTensor:
+    def __init__(self, arr):
+        self._arr = np.asarray(arr, dtype=np.float64)
+    def detach(self):
+        return self
+    def cpu(self):
+        return self
+    def numpy(self):
+        return self._arr
+    def __truediv__(self, other):
+        return _FakeTensor(self._arr / float(other))
+
+torch_mod = sys.modules["torch"]
+torch_mod.Tensor = _FakeTensor
+torch_mod.float32 = np.float32
+torch_mod.as_tensor = lambda x, dtype=None: _FakeTensor(x)
+torch_mod.linalg = types.SimpleNamespace(norm=lambda t: float(np.linalg.norm(t._arr)))
+
+sys.modules["isaacsim.core.prims"].RigidPrim = object
+sys.modules["PIL.Image"].Image = object
+sys.modules["roborookie.core"].PHYSICS_DT = 1.0 / 60.0
+sys.modules["roborookie.core"].TABLE_Z = 0.765
+sys.modules["roborookie.core"].quat_axis_angle_error = lambda a, b: None
+sys.modules["roborookie.depth_3d"].DepthFrame = object
+sys.modules["roborookie.depth_3d"].query_pixel_to_3d = lambda *a, **k: {}
+sys.modules["roborookie.domestic_env"].sync_wrist_cameras = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].make_x5_planner = lambda *a, **k: None
+sys.modules["roborookie.x5_ik"].solve_tip = lambda *a, **k: None
+sys.modules["roborookie.scenes"].SCENE_BUILDERS = {}
+sys.modules["roborookie.verifier"].BlackBoxVerifier = object
+sys.modules["roborookie.verifier"].GripperState = object
+
+from roborookie.agent_env import RoboRookieAgentEnv
+
+class _FakeRP:
+    def __init__(self, paths, pos, quat):
+        self.prim_paths = list(paths)
+        self._pos = _FakeTensor(pos)
+        self._quat = _FakeTensor(quat)
+    def get_world_poses(self):
+        return self._pos, self._quat
+
+env = object.__new__(RoboRookieAgentEnv)
+env._proprio = lambda: {"sim_time_s": 0.0}
+
+# 1. interlocked_claws privileged state (regression check: must NOT raise KeyError('quat_wxyz'))
+env.task_id = "interlocked_claws"
+env.scene_info = {
+    "pair_center_xy": [0.0, -0.13],
+    "pair_yaw_deg": 0.0,
+    "scale": 0.68,
+    "surface_inset_mm": 3.0,
+    "claws": [
+        {"name": "Claw_0", "color_name": "coral_orange", "grip_local_pos": [0.02, -0.09, -0.02], "grip_local_quat_wxyz": [1.0, 0.0, 0.0, 0.0], "grip_size": [0.03, 0.028, 0.024]},
+        {"name": "Claw_1", "color_name": "ice_cyan", "grip_local_pos": [0.02, -0.04, 0.07], "grip_local_quat_wxyz": [1.0, 0.0, 0.0, 0.0], "grip_size": [0.03, 0.028, 0.024]},
+    ],
+    "left_zone": {"name": "LeftDropZone", "center_xy": [-0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+    "right_zone": {"name": "RightDropZone", "center_xy": [0.34, -0.10], "inner_half_xy": [0.095, 0.100]},
+}
+env.verifier = types.SimpleNamespace(
+    k_total=1,
+    _groups={"claws": types.SimpleNamespace(rp=_FakeRP(["/World/Task/Claw_0", "/World/Task/Claw_1"], [[-0.04, -0.13, 0.81], [0.07, -0.09, 0.81]], [[1, 0, 0, 0], [1, 0, 0, 0]]))},
+)
+st_c = env._get_privileged_state()
+assert st_c["status"] == "ok" and len(st_c["targets"]) == 2
+assert len(st_c["targets"][0]["grasp_block_center_xyz"]) == 3
+assert len(st_c["targets"][0]["grasp_block_rpy_deg"]) == 3
+assert st_c["delivery_zones"]["left"]["center_xyz"][:2] == [-0.34, -0.10]
+assert st_c["delivery_zones"]["right"]["center_xyz"][:2] == [0.34, -0.10]
+
+# 2. luban_lock privileged state
+env.task_id = "luban_lock"
+env.scene_info = {
+    "mat_center_xy": [-0.01, -0.14],
+    "lock_center_xyz": [-0.01, -0.14, 0.8855],
+    "lock_yaw_deg": 0.0,
+    "bar_length_m": 0.240,
+    "bar_width_m": 0.0466,
+    "bars": [{"id": i, "name": f"Bar{i}", "axis": "X"} for i in range(1, 7)],
+}
+env.verifier = types.SimpleNamespace(
+    k_total=6,
+    _groups={"bars": types.SimpleNamespace(rp=_FakeRP([f"/World/Task/LubanBar_{i}" for i in range(1, 7)], [[0, 0, 0.88]] * 6, [[1, 0, 0, 0]] * 6))},
+)
+st_l = env._get_privileged_state()
+assert st_l["status"] == "ok" and len(st_l["targets"]) == 6
+assert st_l["targets"][5]["id"] == 6 and st_l["lock"]["lock_yaw_deg"] == 0.0
+"""
+    subprocess.run([sys.executable, "-c", probe], cwd=str(REPO_ROOT), check=True)
+
+
+
 
 
 
