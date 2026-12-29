@@ -32,6 +32,7 @@
 
 ## News
 
+- **[2026-12-29]** **RoboRookie** is now listed in [Awesome-Embodied-Robotics-and-Agent](https://github.com/zchoi/Awesome-Embodied-Robotics-and-Agent).
 - **[2026-12-25]** Added two new dual-arm **Topological Manipulation** tasks — **Luban Lock** (`luban_lock`, 6-piece hardwood burr full disassembly & reassembly) and **Interlocked Claws** (`interlocked_claws`, cooperative 3D wire-claw unlinking) — along with updated `896 MB` (`1,270` files) manifest-verified OpenUSD assets on [`Elvinky/RoboRookie-Assets`](https://huggingface.co/datasets/Elvinky/RoboRookie-Assets) and reproducible real-physics Oracle replay demos (`7/7 SUCCESS`, archived under [`oracle_demos/`](oracle_demos/)).
 - **[2026-12-16]** We release the **[RoboRookie paper](https://arxiv.org/abs/2612.26252)** on arXiv.
 - **[2026-12-15]** Added full 3-track evaluation for **GPT-6.3 Astra** (`68.3%` Standard SR, #1 on the [Leaderboard](#leaderboard)).
